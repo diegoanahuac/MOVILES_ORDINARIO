@@ -1,0 +1,26 @@
+digraph A {
+  rankdir=LR; fontname="Helvetica"; nodesep=0.35; ranksep=0.9; compound=true;
+  node [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#6b5e55"];
+  edge [fontname="Helvetica", fontsize=9, color="#6b5e55"];
+  subgraph cluster_tel { label="iPhone 13 / simulador iOS · App Flutter «Huellas»"; style="rounded,filled"; fillcolor="#FBEDE4"; color="#B85C38"; fontsize=11;
+    pres [label="Presentación\nPantallas: Lista, Detalle, Nueva entrada,\nÁlbumes (GridView), Explorar (GridView),\nMapa, Ajustes · Drawer y rutas"];
+    serv [label="Servicios\nApiService (http) · SyncService (cola)\nExportService (CSV/JSON)\nMedia · Voz · Ubicación · Auth"];
+    datos [label="Datos\nDiarioRepository (SQLite v2)\nmigración v1 → v2"];
+    subgraph cluster_alm { label="Almacenamiento del teléfono"; style="rounded,filled"; fillcolor="#F4ECF7"; color="#7a4f8a";
+      sqlite [label="SQLite huellas.db\nalbumes · entradas · etiquetas\nentrada_etiquetas", shape=cylinder];
+      planos [label="Archivos planos\nhuellas_AAAAMMDD.csv / .json\nsync_log.txt", shape=note];
+      fotos [label="fotos/*.jpg", shape=folder];
+      prefs [label="SharedPreferences\nURL servidor · alias · Face ID", shape=note];
+    }
+    hw [label="Hardware\nCámara · GPS · Micrófono · Face ID", fillcolor="#EEF5EC"];
+  }
+  subgraph cluster_srv { label="Servidor (Mac para pruebas → nube)"; style="rounded,filled"; fillcolor="#E8F0F7"; color="#3d6a92"; fontsize=11;
+    api [label="FastAPI (Python)\nrouters /usuarios /huellas /fotos /salud\nesquemas Pydantic · validación (RN)"];
+    orm [label="SQLAlchemy\nmodelos Usuario, Huella, Foto"];
+    up [label="uploads/ (fotos)", shape=folder];
+    pg [label="PostgreSQL 17\nhuellas_db\nusuarios · huellas · fotos\n(backend/sql/schema.sql)", shape=cylinder, fillcolor="#FFFFFF"];
+  }
+  pres -> serv; serv -> datos; datos -> sqlite; serv -> planos; serv -> fotos; serv -> prefs; serv -> hw [dir=both];
+  serv -> api [label="HTTP/JSON + multipart\n(HTTPS en la nube)", dir=both, color="#1a5fb4", fontcolor="#1a5fb4", penwidth=1.6];
+  api -> orm -> pg; api -> up;
+}

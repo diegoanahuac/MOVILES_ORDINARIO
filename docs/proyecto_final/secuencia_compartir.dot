@@ -1,0 +1,18 @@
+digraph S {
+  rankdir=LR; fontname="Helvetica"; nodesep=0.25; ranksep=0.45;
+  node [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#6b5e55"];
+  edge [fontname="Helvetica", fontsize=9, color="#6b5e55"];
+  u [label="Usuario guarda\nentrada con\n«Compartir» activo", shape=ellipse, fillcolor="#FBEDE4"];
+  v [label="Validar reglas\nRN01–RN03\ny guardar en SQLite\n(estado: pendiente)"];
+  r [label="Redondear ubicación\n(RN05) y reducir\nfoto a 800 px (RN12)"];
+  p [label="POST /huellas\n(uuid, datos)", fillcolor="#E8F0F7"];
+  db [label="FastAPI valida →\nSQLAlchemy →\nPostgreSQL", shape=cylinder, fillcolor="#E8F0F7"];
+  f [label="POST /huellas/{id}/foto\n(multipart)", fillcolor="#E8F0F7"];
+  ok [label="Guardar remote_id\nestado: sincronizada\nescribir sync_log.txt", fillcolor="#EEF5EC"];
+  err [label="Error / sin red / 10 s\nestado: pendiente o error\n(RN06) · aviso al usuario\nescribir sync_log.txt", fillcolor="#FEF3F2"];
+  u -> v -> r -> p -> db;
+  db -> f [label="201 / 200 (mismo uuid, RN13)"];
+  f -> ok [label="201"];
+  p -> err [label="falla", style=dashed]; f -> err [label="falla", style=dashed];
+  err -> p [label="reintento automático\no botón Reintentar", style=dotted];
+}

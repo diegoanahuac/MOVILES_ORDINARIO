@@ -44,3 +44,7 @@ Pruebas: `flutter test`.
 Capturas: `docs/capturas_iphone` (iPhone 13 real) y `docs/capturas` (recorrido automatizado en el simulador).
 
 El desglose completo de funcionalidades y código está en [docs/DESGLOSE.md](docs/DESGLOSE.md).
+
+## Proyecto Final (rama `proyecto-final`)
+
+Huellas 2.0 agrega álbumes, etiquetas, exportación a archivos planos y la función "Compartir huella" con un servicio web propio (FastAPI + PostgreSQL). Requisitos, reglas de negocio y diagramas: [docs/proyecto_final/REQUISITOS.md](docs/proyecto_final/REQUISITOS.md) (también en PDF en la misma carpeta).
