@@ -2,7 +2,7 @@
 
 Proyecto Final de Programación de Dispositivos Móviles (SIS3403), Universidad Anáhuac Mayab.
 Profesor: Fernando de Jesús Martínez Chacón.
-Equipo: Diego Kamil Olea Ruiz y Enrique López Cruz.
+Equipo: Diego Kamil Olea Ruiz, Enrique López Cruz y Rodrigo Sánchez González.
 Versión 1.0 · 22 de noviembre de 2026 · Fase F1 del plan del proyecto.
 
 ## 1. Resumen

@@ -47,4 +47,6 @@ El desglose completo de funcionalidades y código está en [docs/DESGLOSE.md](do
 
 ## Proyecto Final (rama `proyecto-final`)
 
+Equipo: Diego Kamil Olea Ruiz, Enrique López Cruz y Rodrigo Sánchez González.
+
 Huellas 2.0 agrega álbumes, etiquetas, exportación a archivos planos y la función "Compartir huella" con un servicio web propio (FastAPI + PostgreSQL). Requisitos, reglas de negocio y diagramas: [docs/proyecto_final/REQUISITOS.md](docs/proyecto_final/REQUISITOS.md) (también en PDF en la misma carpeta).
