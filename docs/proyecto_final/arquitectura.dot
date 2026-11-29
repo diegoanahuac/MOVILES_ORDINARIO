@@ -14,13 +14,13 @@ digraph A {
     }
     hw [label="Hardware\nCámara · GPS · Micrófono · Face ID", fillcolor="#EEF5EC"];
   }
-  subgraph cluster_srv { label="Servidor (Mac para pruebas → nube)"; style="rounded,filled"; fillcolor="#E8F0F7"; color="#3d6a92"; fontsize=11;
+  subgraph cluster_srv { label="Servidor en la Mac (red local) · nube opcional"; style="rounded,filled"; fillcolor="#E8F0F7"; color="#3d6a92"; fontsize=11;
     api [label="FastAPI (Python)\nrouters /usuarios /huellas /fotos /salud\nesquemas Pydantic · validación (RN)"];
     orm [label="SQLAlchemy\nmodelos Usuario, Huella, Foto"];
     up [label="uploads/ (fotos)", shape=folder];
     pg [label="PostgreSQL 17\nhuellas_db\nusuarios · huellas · fotos\n(backend/sql/schema.sql)", shape=cylinder, fillcolor="#FFFFFF"];
   }
   pres -> serv; serv -> datos; datos -> sqlite; serv -> planos; serv -> fotos; serv -> prefs; serv -> hw [dir=both];
-  serv -> api [label="HTTP/JSON + multipart\n(HTTPS en la nube)", dir=both, color="#1a5fb4", fontcolor="#1a5fb4", penwidth=1.6];
+  serv -> api [label="HTTP/JSON + multipart\n(red local; HTTPS si va a la nube)", dir=both, color="#1a5fb4", fontcolor="#1a5fb4", penwidth=1.6];
   api -> orm -> pg; api -> up;
 }

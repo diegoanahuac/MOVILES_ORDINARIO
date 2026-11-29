@@ -3,7 +3,7 @@
 Proyecto Final de Programación de Dispositivos Móviles (SIS3403), Universidad Anáhuac Mayab.
 Profesor: Fernando de Jesús Martínez Chacón.
 Equipo: Diego Kamil Olea Ruiz, Enrique López Cruz y Rodrigo Sánchez González.
-Versión 1.0 · 22 de noviembre de 2026 · Fase F1 del plan del proyecto.
+Versión 1.1 · 28 de noviembre de 2026 · Fase F1 del plan del proyecto.
 
 ## 1. Resumen
 
@@ -22,7 +22,14 @@ Dentro del alcance:
 - App iOS en Flutter con diario local (SQLite), álbumes, etiquetas, exportación a archivos planos y bloqueo biométrico.
 - Servicio web propio (FastAPI) con base de datos PostgreSQL para registrar, consultar y borrar huellas compartidas y sus fotos.
 - Pantalla Explorar que consulta y muestra la información de la base de datos.
-- Ejecución local para pruebas (servidor en la Mac) y después publicación en la nube.
+- Servidor en la Mac, al que la app se conecta por la red local (simulador y iPhone por Wi-Fi).
+
+Si sobra tiempo (no se compromete en esta versión):
+
+- Editar una entrada ya guardada.
+- Buscar entradas por texto y filtrar por etiqueta.
+- Renombrar álbumes y asignar un color a cada etiqueta.
+- Publicar el servicio web y la base de datos en la nube, con HTTPS.
 
 Fuera del alcance:
 
@@ -30,14 +37,14 @@ Fuera del alcance:
 - Comentarios, "me gusta" y mensajes entre usuarios.
 - Versión de Android publicada en tienda (el código es multiplataforma, pero se prueba en iOS).
 
-## 2. Actores
+## 2. Actores y sistemas
 
-| Actor | Descripción |
-|---|---|
-| Usuario | Persona que lleva su diario en el iPhone y decide qué compartir |
-| Servicio web | API FastAPI que valida y guarda las huellas compartidas |
-| Base de datos | PostgreSQL con usuarios, huellas y fotos |
-| Hardware del teléfono | Cámara, GPS, micrófono y Face ID |
+| Nombre | Tipo | Descripción |
+|---|---|---|
+| Usuario | Actor | Persona que lleva su diario en el iPhone y decide qué compartir |
+| Servicio web | Sistema | API FastAPI que valida y guarda las huellas compartidas |
+| Base de datos | Sistema | PostgreSQL con usuarios, huellas y fotos |
+| Hardware del teléfono | Sistema | Cámara, GPS, micrófono y Face ID |
 
 ## 3. Requisitos funcionales
 
@@ -48,11 +55,11 @@ Fuera del alcance:
 | RF03 | Escribir el texto o **dictarlo** con el micrófono | Alta |
 | RF04 | Tomar la foto con la **cámara** o elegirla de la galería | Alta |
 | RF05 | Guardar la ubicación **GPS** al crear la entrada, con indicador de progreso | Alta |
-| RF06 | Ver la lista de entradas con desplazamiento, ordenada por fecha, con filtro por ánimo, álbum y etiqueta | Alta |
+| RF06 | Ver la lista de entradas con desplazamiento, ordenada por fecha, con filtro por ánimo y por álbum | Alta |
 | RF07 | Ver el detalle de una entrada: foto, texto, datos, mapa y botón "Abrir en Google Maps" | Alta |
-| RF08 | Editar y eliminar una entrada | Media |
-| RF09 | Crear, renombrar y eliminar álbumes, y ver las fotos de un álbum en cuadrícula | Alta |
-| RF10 | Crear y eliminar etiquetas y asignarlas a las entradas | Alta |
+| RF08 | Eliminar una entrada, con confirmación | Media |
+| RF09 | Crear y eliminar álbumes, y ver las fotos de un álbum en cuadrícula | Alta |
+| RF10 | Crear etiquetas desde el formulario y asignarlas a las entradas | Alta |
 | RF11 | Exportar el diario a un **archivo plano** CSV y JSON y compartir el archivo | Alta |
 | RF12 | Registrar cada envío al servidor en una **bitácora de sincronización** (archivo de texto) | Alta |
 | RF13 | Al guardar una entrada con "Compartir" activo, **registrarla en la base de datos** por medio del servicio web, con su foto | Alta |
@@ -60,7 +67,6 @@ Fuera del alcance:
 | RF15 | Si no hay conexión, dejar la entrada como pendiente y reintentar después (automático y con botón) | Alta |
 | RF16 | Ajustes: URL del servidor, alias, probar conexión, bloqueo con Face ID | Alta |
 | RF17 | Mapa de recuerdos con todas las entradas propias que tienen ubicación | Media |
-| RF18 | Buscar entradas por texto | Baja |
 
 ## 4. Requisitos no funcionales
 
@@ -72,7 +78,7 @@ Fuera del alcance:
 | RNF04 | Tiempos de espera: 10 s para llamadas al servidor, 15 s para el GPS, con mensaje claro si se agotan |
 | RNF05 | Todos los errores de red, servidor, base de datos y permisos se muestran en español con una acción posible (reintentar, revisar ajustes) |
 | RNF06 | La API está documentada automáticamente con OpenAPI (Swagger en `/docs`) |
-| RNF07 | En la nube la comunicación es por HTTPS; HTTP sólo se permite en la red local para pruebas |
+| RNF07 | La app usa HTTP sólo en la red local (la excepción de seguridad de iOS se limita a la red local); si el servicio se publica en la nube, será por HTTPS |
 | RNF08 | La base de datos se puede crear desde cero con el script `backend/sql/schema.sql` |
 | RNF09 | Pruebas automáticas: unitarias en la app y en el servidor, e integración con capturas en el simulador |
 | RNF10 | La migración de SQLite de la versión 1 a la 2 conserva las entradas que ya existen |
@@ -87,7 +93,7 @@ Fuera del alcance:
 | RN04 | Sólo se envían al servidor las entradas con "Compartir" activo |
 | RN05 | Al compartir, la latitud y la longitud se redondean a 3 decimales (unos 100 m) para no exponer la ubicación exacta |
 | RN06 | Si el envío falla, la entrada queda "pendiente" y se reintenta; tras 3 fallos queda en "error" hasta que el usuario reintente |
-| RN07 | Eliminar una entrada compartida también la elimina del servidor; si no hay conexión, el borrado queda pendiente |
+| RN07 | Al eliminar una entrada compartida, la app intenta borrarla también del servidor; si no hay conexión o el servidor falla, la entrada se borra del teléfono, se avisa al usuario y el intento queda en la bitácora |
 | RN08 | Sólo el autor (mismo alias) puede borrar una huella del servidor |
 | RN09 | El alias lleva de 3 a 20 letras, números o guion bajo, y es único en el servidor |
 | RN10 | Una etiqueta no se repite (sin distinguir mayúsculas) y una entrada lleva como máximo 5 etiquetas |
@@ -103,10 +109,10 @@ Fuera del alcance:
 |---|---|---|
 | `albumes` | id, nombre (único), descripcion, creado_en | 1 álbum tiene muchas entradas |
 | `entradas` | id, uuid, titulo, contenido, fecha, foto, latitud, longitud, precision, animo, dictado, **calificacion**, **compartida**, **album_id**, **estado_sync**, **remote_id** | Pertenece a 0 o 1 álbum |
-| `etiquetas` | id, nombre (único sin mayúsculas), color | Muchas a muchas con entradas |
+| `etiquetas` | id, nombre (único sin mayúsculas) | Muchas a muchas con entradas |
 | `entrada_etiquetas` | entrada_id, etiqueta_id | Tabla de relación |
 
-`estado_sync` vale `local` (no compartida), `pendiente`, `sincronizada`, `error` o `borrado_pendiente`.
+`estado_sync` vale `local` (no compartida), `pendiente`, `sincronizada` o `error`.
 
 Otros mecanismos de almacenamiento en el teléfono:
 
@@ -161,3 +167,10 @@ Los errores siempre regresan JSON con un campo `detalle` en español, que la app
 - `arquitectura.png`: vista de implementación (app, servicio web, base de datos).
 - `modelo_datos.png`: entidades del teléfono y del servidor.
 - `secuencia_compartir.png`: flujo de "Compartir una huella".
+
+## 11. Historial de versiones
+
+| Versión | Fecha | Cambios |
+|---|---|---|
+| 1.0 | 22 nov 2026 | Versión inicial |
+| 1.1 | 28 nov 2026 | Se agrega a Rodrigo Sánchez González al equipo. El alcance se ajusta al tiempo de entrega: editar entradas, búsqueda por texto, filtro por etiqueta, renombrar álbumes, color de etiquetas y publicación en la nube pasan a "si sobra tiempo". Se simplifica el borrado de huellas compartidas (RN07) |
