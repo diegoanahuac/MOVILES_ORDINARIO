@@ -1,0 +1,22 @@
+# Dependencias del servicio web de Huellas (versiones fijadas).
+# Instalación (fuera del repo; la carpeta Documents se sincroniza con iCloud):
+#   python3.13 -m venv ~/.venvs/huellas-backend
+#   ~/.venvs/huellas-backend/bin/pip install -r requirements.txt
+
+# Servicio web
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+python-multipart==0.0.34
+pydantic==2.14.4
+pydantic-settings==2.16.3
+
+# Base de datos
+sqlalchemy==2.1.9
+psycopg[binary]==3.3.9
+
+# Imágenes
+pillow==13.0.0
+
+# Pruebas
+pytest==9.2.0
+httpx==0.29.0

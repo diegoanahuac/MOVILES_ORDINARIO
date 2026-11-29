@@ -49,3 +49,9 @@ app.*.map.json
 
 # Archivos de entrega generados
 /entrega/
+
+# Servicio web (backend/)
+backend/uploads/
+__pycache__/
+.pytest_cache/
+.env
