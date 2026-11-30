@@ -1,0 +1,105 @@
+// Capas del servicio web (backend/app/) y sus dependencias.
+// Cada flecha va del módulo que importa al módulo importado. Los endpoints son
+// los de app/routers/*.py (con sus códigos de respuesta).
+// Render: dot -Tpng -Gdpi=200 backend_capas.dot -o backend_capas.png
+digraph B {
+  rankdir=TB; fontname="Helvetica"; nodesep=0.22; ranksep=0.32; compound=true; newrank=true; remincross=false;
+  node [fontname="Helvetica", fontsize=9, shape=plaintext];
+  edge [fontname="Helvetica", fontsize=8, color="#6b5e55", fontcolor="#4a4039", arrowsize=0.6];
+
+  subgraph cluster_http {
+    label="Capa HTTP (FastAPI)"; fontsize=11;
+    style="rounded,filled"; fillcolor="#E8F0F7"; color="#3d6a92";
+    main [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#3d6a92"><font color="white"><b>main.py</b></font></td></tr>
+      <tr><td align="left">app = FastAPI(title="Huellas API") · registrar_manejadores(app)<br align="left"/>include_router: salud, usuarios, huellas, fotos<br align="left"/>GET / -&gt; /docs · al arrancar crea uploads/<br align="left"/></td></tr></table>>];
+
+    r_salud [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#3d6a92"><font color="white"><b>routers/salud.py</b></font></td></tr>
+      <tr><td align="left"><b>GET</b> /salud<br align="left"/><font color="#5F6B7A">200 {estado, base_de_datos, version}<br align="left"/>503 si la base no responde<br align="left"/>o le faltan las tablas<br align="left"/>(consulta SQL to_regclass)</font><br align="left"/></td></tr></table>>];
+    r_usuarios [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#3d6a92"><font color="white"><b>routers/usuarios.py</b></font></td></tr>
+      <tr><td align="left"><b>POST</b> /usuarios<br align="left"/><font color="#5F6B7A">201 alias nuevo · 200 ya existía<br align="left"/>422 alias inválido (RN09)</font><br align="left"/></td></tr></table>>];
+    r_huellas [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#3d6a92"><font color="white"><b>routers/huellas.py</b></font></td></tr>
+      <tr><td align="left"><b>POST</b> /huellas<br align="left"/><font color="#5F6B7A">201 · 200 mismo uuid (RN13) · 404 · 409 · 422</font><br align="left"/><b>GET</b> /huellas<br align="left"/><font color="#5F6B7A">?limite · desplazamiento · animo · usuario_id<br align="left"/></font><font color="#5F6B7A">200 {total, limite, desplazamiento,<br align="left"/>huellas} · 422</font><br align="left"/><b>GET</b> /huellas/{huella_id}<br align="left"/><font color="#5F6B7A">200 · 404 · 422</font><br align="left"/><b>DELETE</b> /huellas/{huella_id}?usuario_id=<br align="left"/><font color="#5F6B7A">204 · 403 no es el autor (RN08) · 404 · 422</font><br align="left"/></td></tr></table>>];
+    r_fotos [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#3d6a92"><font color="white"><b>routers/fotos.py</b></font></td></tr>
+      <tr><td align="left"><b>POST</b> /huellas/{huella_id}/foto<br align="left"/><font color="#5F6B7A">?usuario_id= (opcional)</font><br align="left"/><font color="#5F6B7A">multipart, campo «archivo»<br align="left"/>201 · 403 · 404 · 413 más de 2 MB<br align="left"/>415 no es JPEG o PNG · 422</font><br align="left"/><b>GET</b> /fotos/{archivo}<br align="left"/><font color="#5F6B7A">200 image/jpeg · 404</font><br align="left"/></td></tr></table>>];
+  }
+
+  subgraph cluster_neg {
+    label="Capa de negocio (servicios/): reglas que consultan la base; no saben de HTTP"; fontsize=11;
+    style="rounded,filled"; fillcolor="#F0F5FA"; color="#6d8fb0";
+    s_usuarios [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#6d8fb0"><font color="white"><b>servicios/usuarios.py</b></font></td></tr>
+      <tr><td align="left">buscar_por_alias (RN09: sin<br align="left"/>distinguir mayúsculas)<br align="left"/>registrar_o_recuperar<br align="left"/></td></tr></table>>];
+    s_huellas [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#6d8fb0"><font color="white"><b>servicios/huellas.py</b></font></td></tr>
+      <tr><td align="left">registrar_huella · revisar_reenvio (RN13)<br align="left"/>listar_huellas · obtener_huella<br align="left"/>eliminar_huella (RN08; borra el archivo)<br align="left"/></td></tr></table>>];
+    s_fotos [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#6d8fb0"><font color="white"><b>servicios/fotos.py</b></font></td></tr>
+      <tr><td align="left">guardar_foto (RN12) · preparar_imagen<br align="left"/>codificar_jpeg (sin EXIF) · ruta_de_foto<br align="left"/><font color="#5F6B7A">Pillow: 800 px de lado mayor</font><br align="left"/></td></tr></table>>];
+  }
+
+    schemas [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#8a96a3"><font color="white"><b>schemas.py</b> (Pydantic)</font></td></tr>
+      <tr><td align="left">UsuarioEntrada (RN09) · UsuarioSalida<br align="left"/>HuellaEntrada (RN01, RN02, RN03, RN05)<br align="left"/>HuellaSalida.desde_modelo · PaginaHuellas<br align="left"/>Salud · ErrorRespuesta · ErrorValidacion<br align="left"/><font color="#5F6B7A">lo usan los 4 routers y servicios/huellas</font><br align="left"/></td></tr></table>>];
+    errores [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#8a96a3"><font color="white"><b>errores.py</b></font></td></tr>
+      <tr><td align="left">ErrorDeNegocio: NoEncontrado 404 · SinPermiso 403<br align="left"/>Conflicto 409 · FotoMuyGrande 413<br align="left"/>FormatoNoPermitido 415 · ServicioNoDisponible 503<br align="left"/>ErrorDeRegla (422) · manejadores: todo error<br align="left"/>sale como {"detalle": "..."} en español<br align="left"/><font color="#5F6B7A">lo usan main, routers/salud, schemas y<br align="left"/>servicios/huellas y servicios/fotos</font><br align="left"/></td></tr></table>>];
+
+  subgraph cluster_datos {
+    label="Acceso a datos y configuración"; fontsize=11;
+    style="rounded,filled"; fillcolor="#E8F0F7"; color="#3d6a92";
+    models [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#3d6a92"><font color="white"><b>models.py</b> (SQLAlchemy 2)</font></td></tr>
+      <tr><td align="left">Usuario · Huella · Foto<br align="left"/><font color="#5F6B7A">sólo describen columnas; las tablas<br align="left"/>las crea sql/schema.sql</font><br align="left"/></td></tr></table>>];
+    database [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#3d6a92"><font color="white"><b>database.py</b></font></td></tr>
+      <tr><td align="left">engine (pool_pre_ping, conexión 3 s,<br align="left"/>consulta 5 s) · SessionLocal · Base<br align="left"/>get_db · SesionBD (una sesión por petición;<br align="left"/>la reciben los 4 routers)<br align="left"/></td></tr></table>>];
+    config [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#3d6a92"><font color="white"><b>config.py</b> (pydantic-settings)</font></td></tr>
+      <tr><td align="left">DATABASE_URL · CARPETA_FOTOS<br align="left"/>TAMANO_MAX_FOTO (2 MB)<br align="left"/>LADO_MAX_FOTO (800) · VERSION_API<br align="left"/><font color="#5F6B7A">se puede cambiar con backend/.env<br align="left"/>la importan main, database, los routers<br align="left"/>salud y fotos y los servicios de huellas<br align="left"/>y fotos</font><br align="left"/></td></tr></table>>];
+  }
+
+  pg [label="PostgreSQL 17\nhuellas_db\nusuarios · huellas · fotos", shape=cylinder, style=filled, fillcolor="#FFFFFF", color="#3d6a92", fontsize=9];
+  sql [label="sql/schema.sql\n(crea tablas, CHECK\ne índices)", shape=note, style=filled, fillcolor="#FFFFFF", color="#3d6a92", fontsize=9];
+  up [label="uploads/\n<uuid_cliente>.jpg", shape=folder, style=filled, fillcolor="#FFFFFF", color="#3d6a92", fontsize=9];
+
+  // Filas (las aristas invisibles fijan el orden de izquierda a derecha)
+  {rank=same; main;}
+  {rank=same; r_salud; r_usuarios; r_huellas; r_fotos;}
+  {rank=same; s_usuarios; s_huellas; s_fotos; schemas;}
+  {rank=same; config; up; errores;}
+  {rank=same; models; database; pg; sql;}
+  r_salud -> r_usuarios -> r_huellas -> r_fotos [style=invis];
+  s_usuarios -> s_huellas [style=invis];
+  s_fotos -> schemas [style=invis];
+  config -> up -> errores [style=invis];
+
+  // Capa HTTP
+  main -> r_salud; main -> r_usuarios; main -> r_huellas; main -> r_fotos;
+  r_usuarios -> s_usuarios [weight=4]; r_huellas -> s_huellas [weight=4]; r_fotos -> s_fotos [weight=4];
+  r_fotos -> schemas [weight=0];
+  r_salud -> config [ltail=cluster_http, lhead=cluster_datos, weight=0];
+
+  // Negocio
+  s_huellas -> s_fotos [dir=back, label="obtener_huella"];
+  s_huellas -> models [ltail=cluster_neg, weight=0];
+  s_fotos -> errores [weight=0];
+  s_fotos -> up [label="escribe", weight=2];
+  s_huellas -> up [label="borra", style=dashed, weight=0];
+
+  // Transversales
+  schemas -> errores [weight=2];
+  schemas -> models [weight=0];
+
+  // Datos
+  models -> database [label="Base"];
+  config -> database [dir=back, label="DATABASE_URL", arrowtail=vee, arrowhead=none, weight=2];
+  database -> pg [color="#1a5fb4", penwidth=1.4, label="psycopg"];
+  pg -> sql [dir=back, style=dashed, label="crea", arrowtail=vee, arrowhead=none];
+  up -> pg [style=invis, weight=2];
+  errores -> sql [style=invis, weight=2];
+}

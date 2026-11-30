@@ -1,20 +1,55 @@
+// Flujo de «Compartir una huella», tal como lo hace SyncServiceApi.compartir
+// (lib/services/sync_service.dart) con ApiServiceHttp y el servicio web.
+// Render: dot -Tpng -Gdpi=200 secuencia_compartir.dot -o secuencia_compartir.png
 digraph S {
-  rankdir=TB; fontname="Helvetica"; nodesep=0.5; ranksep=0.32;
-  node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#6b5e55", width=2.6];
-  edge [fontname="Helvetica", fontsize=10, color="#6b5e55"];
-  u [label="Usuario guarda una entrada\ncon «Compartir» activo", shape=ellipse, fillcolor="#FBEDE4"];
-  v [label="Validar reglas RN01–RN03\ny guardar en SQLite\n(estado: pendiente)"];
-  r [label="Redondear ubicación (RN05)\ny reducir foto a 800 px (RN12)"];
-  p [label="POST /huellas\n(uuid y datos)", fillcolor="#E8F0F7"];
-  db [label="FastAPI valida →\nSQLAlchemy → PostgreSQL", shape=cylinder, fillcolor="#E8F0F7"];
-  f [label="POST /huellas/{id}/foto\n(multipart)", fillcolor="#E8F0F7"];
-  ok [label="Guardar remote_id\nestado: sincronizada\nescribir sync_log.txt", fillcolor="#EEF5EC"];
-  err [label="Error, sin red o más de 10 s\nestado: pendiente o error (RN06)\naviso al usuario\nescribir sync_log.txt", fillcolor="#FEF3F2", width=3.2];
-  u -> v -> r -> p -> db;
-  db -> f [label="  201, o 200 si el uuid ya existía (RN13)"];
-  f -> ok [label="  201"];
-  p -> err [label="falla", style=dashed];
-  f -> err [label="falla", style=dashed];
-  err -> p [label="reintento automático\no botón Reintentar", style=dotted, constraint=false];
-  {rank=same; db; err}
+  rankdir=TB; fontname="Helvetica"; nodesep=0.35; ranksep=0.3; newrank=true;
+  node [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#6b5e55", margin="0.12,0.05"];
+  edge [fontname="Helvetica", fontsize=9, color="#6b5e55", fontcolor="#4a4039", arrowsize=0.7];
+
+  subgraph cluster_app {
+    label="App · SyncServiceApi.compartir (lib/services/sync_service.dart)"; fontsize=11;
+    style="rounded,filled"; fillcolor="#FBEDE4"; color="#B85C38";
+    u [label="El usuario guarda una entrada\ncon «Compartir esta huella» activo", shape=ellipse, fillcolor="#FFF8F3"];
+    g [label="El formulario valida RN01-RN03 y la guarda en SQLite\ncon estado «pendiente»; la lista llama a compartir()"];
+    rev [label="Vuelve a leer la entrada de SQLite\n¿sigue en el teléfono, es compartida y hay alias?", fillcolor="#FFF8F3"];
+    uid [label="¿Hay usuario_id guardado\nen PreferenciasService?", fillcolor="#FFF8F3"];
+    red [label="Redondea latitud y longitud\na 3 decimales (RN05)"];
+    foto [label="¿La entrada tiene foto y la huella del servidor no?\nMediaService la reduce a 800 px y 2 MB (RN12)", fillcolor="#FFF8F3"];
+    ok [label="estado «sincronizada» · remote_id = id de la huella\nintentos_sync = 0 · bitácora: ENVIAR OK\naviso «Huella compartida»", fillcolor="#EEF5EC", color="#5b7f52"];
+    no [label="No se envía y no cuenta como intento\n(entrada borrada, privada o sin alias)\nla UI muestra el motivo", fillcolor="#F4F4F4", color="#8a8a8a"];
+    err [label="Falla: sin red, más de 10 s (RNF04) o error HTTP\nintentos_sync + 1\n«error» si fue 409 o 422, o al 3.er intento (RN06);\nsi no, sigue «pendiente»\nbitácora: ENVIAR PENDIENTE / ERROR\naviso al usuario (en la lista, con botón «Ajustes»)", fillcolor="#FEF3F2", color="#b5473a"];
+    re [label="Reintentos (vuelven a llamar a compartir):\nal volver la app de segundo plano (sólo pendientes)\nbotón «Reintentar envíos» de la lista (también «error»)\n«Reintentar» en el detalle · guardar alias en Ajustes", shape=note, fillcolor="#FFFDF8", color="#B85C38"];
+  }
+
+  subgraph cluster_srv {
+    label="Servidor · FastAPI -> servicios -> SQLAlchemy -> PostgreSQL 17"; fontsize=11;
+    style="rounded,filled"; fillcolor="#E8F0F7"; color="#3d6a92";
+    s1 [label="POST /usuarios {alias}\nregistra o recupera el alias\n201 nuevo · 200 ya existía"];
+    s2 [label="POST /huellas {uuid_cliente, usuario_id, datos}\nPydantic revisa RN01-RN03 y redondea (RN05)\n201 creada · 200 si el uuid ya existía (RN13)"];
+    s3 [label="POST /huellas/{id}/foto?usuario_id=\nmultipart, campo «archivo»\nPillow: 800 px, sin EXIF -> uploads/ · 201"];
+  }
+
+  {rank=same; uid; s1;}
+  {rank=same; red; s2;}
+  {rank=same; foto; s3;}
+  {rank=same; rev; no;}
+
+  u -> g -> rev;
+  rev -> uid [label=" sí"];
+  rev -> no [label="no"];
+  uid -> red [label=" sí"];
+  uid -> s1 [label="no"];
+  s1 -> red [label="guarda usuario_id", constraint=false];
+  red -> s2 [label="ApiService"];
+  s2 -> foto [label="201 / 200"];
+  s2 -> s1 [label="404: el servidor no conoce\nal usuario; registra el alias\ny reintenta una vez", style=dashed, constraint=false];
+  foto -> s3 [label="sí"];
+  foto -> ok [label=" no"];
+  s3 -> ok [label="201"];
+  s2 -> err [label="falla (409: uuid de otro alias)", style=dashed, color="#b5473a", fontcolor="#b5473a"];
+  s3 -> err [label="falla", style=dashed, color="#b5473a", fontcolor="#b5473a"];
+  s1 -> err [style=dashed, color="#b5473a", constraint=false];
+  {rank=same; ok; err;}
+  err -> re [style=dotted, arrowhead=none];
+  re -> rev [style=dotted, constraint=false, label="compartir()"];
 }

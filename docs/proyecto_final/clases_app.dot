@@ -1,0 +1,164 @@
+// Diagrama de clases de la app Huellas 2.0 (lib/).
+// Cada caja de servicio o repositorio muestra arriba la interfaz con sus métodos
+// públicos y abajo la clase que la implementa (la crea Dependencias.produccion()).
+// Prioriza claridad sobre exhaustividad: no se muestran parámetros ni tipos de
+// retorno. Hecho a partir del código de lib/; si cambian las interfaces,
+// actualízalo.
+// Render: dot -Tpng -Gdpi=200 clases_app.dot -o clases_app.png
+digraph C {
+  rankdir=TB; fontname="Helvetica"; nodesep=0.14; ranksep=0.22; compound=true; newrank=true; remincross=false;
+  node [fontname="Helvetica", fontsize=9, shape=plaintext];
+  edge [fontname="Helvetica", fontsize=8, color="#6b5e55", fontcolor="#4a4039", arrowsize=0.6];
+
+  subgraph cluster_pres {
+    label="Presentación (presentation/screens)"; fontsize=11;
+    style="rounded,filled"; fillcolor="#FBEDE4"; color="#B85C38";
+    pantallas [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#B85C38"><font color="white"><b>Pantalla</b></font></td><td bgcolor="#B85C38"><font color="white"><b>Campos de Dependencias que usa</b></font></td><td bgcolor="#B85C38"><font color="white"><b>Pantalla</b></font></td><td bgcolor="#B85C38"><font color="white"><b>Campos de Dependencias que usa</b></font></td></tr>
+      <tr><td align="left">BloqueoScreen</td><td align="left">auth<br align="left"/></td><td align="left">ExplorarScreen</td><td align="left">api · preferencias<br align="left"/></td></tr>
+      <tr><td align="left">ListaEntradasScreen</td><td align="left">diario · albumes · sync · media*<br align="left"/></td><td align="left">ExplorarDetalleScreen</td><td align="left">api · preferencias · diario<br align="left"/>bitacora · ubicacion<br align="left"/></td></tr>
+      <tr><td align="left">NuevaEntradaScreen</td><td align="left">diario · albumes · etiquetas · media · voz<br align="left"/>ubicacion · preferencias<br align="left"/></td><td align="left">MapaEntradasScreen</td><td align="left">diario<br align="left"/></td></tr>
+      <tr><td align="left">DetalleEntradaScreen</td><td align="left">diario · albumes · sync · ubicacion · media*<br align="left"/></td><td align="left">AjustesScreen</td><td align="left">preferencias · api · sync · auth<br align="left"/>exportacion · diario · albumes<br align="left"/></td></tr>
+      <tr><td align="left">AlbumesScreen</td><td align="left">albumes · media*<br align="left"/></td><td align="left">BitacoraScreen</td><td align="left">bitacora<br align="left"/></td></tr>
+      <tr><td align="left">AlbumDetalleScreen</td><td align="left">albumes · diario · media*<br align="left"/></td><td align="left">AcercaScreen</td><td align="left"><font color="#5F6B7A">ninguno</font><br align="left"/></td></tr>
+      <tr><td align="left" colspan="4"><font color="#5F6B7A">* por el widget FotoEntrada · navegación con AppRoutes</font></td></tr>
+    </table>>];
+  }
+
+  subgraph cluster_core {
+    label="core/dependencias.dart"; fontsize=11;
+    style="rounded,filled"; fillcolor="#FFF8F3"; color="#B85C38";
+    scope [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#d9b8a6"><b>AppScope</b><br/><font point-size="8">extends InheritedWidget</font></td></tr>
+      <tr><td align="left">dependencias : Dependencias<br align="left"/></td></tr>
+      <tr><td align="left">+ of(context) : Dependencias<br align="left"/></td></tr>
+    </table>>];
+    deps [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#d9b8a6"><b>Dependencias</b></td></tr>
+      <tr><td align="left">diario : DiarioRepository<br align="left"/>albumes : AlbumRepository<br align="left"/>etiquetas : EtiquetaRepository<br align="left"/>media · voz · ubicacion · auth<br align="left"/>preferencias · api · sync<br align="left"/>bitacora · exportacion<br align="left"/><font color="#5F6B7A">(cada campo es una interfaz)</font><br align="left"/></td></tr>
+      <tr><td align="left">+ produccion() : Dependencias<br align="left"/><font color="#5F6B7A">único lugar que crea las<br align="left"/>clases concretas</font><br align="left"/></td></tr>
+    </table>>];
+  }
+    subgraph cluster_datos {
+      label="Repositorios: interfaz en domain/, implementación en data/"; fontsize=10;
+      style="rounded,filled"; fillcolor="#FFF3EC"; color="#d9a58c";
+    i_diario [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#B85C38"><font color="white" point-size="7">«interface»</font><br/><font color="white"><b>DiarioRepository</b></font></td></tr>
+      <tr><td align="left">obtenerTodas · obtenerPorId<br align="left"/>guardar · eliminar<br align="left"/>pendientesDeSincronizar<br align="left"/>actualizarSync · dejarDeCompartir<br align="left"/>entradasConFotoDeAlbum<br align="left"/></td></tr>
+      <tr><td bgcolor="#F6E9E1" align="left"><font point-size="7" color="#8a5a44">implementación:</font><br align="left"/><b>DiarioRepositorySqlite</b><br align="left"/><font color="#5F6B7A">usa MediaService<br align="left"/></font></td></tr></table>>];
+    i_album [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#B85C38"><font color="white" point-size="7">«interface»</font><br/><font color="white"><b>AlbumRepository</b></font></td></tr>
+      <tr><td align="left">obtenerResumenes · obtenerTodos<br align="left"/>crear · eliminar (RN11)<br align="left"/></td></tr>
+      <tr><td bgcolor="#F6E9E1" align="left"><font point-size="7" color="#8a5a44">implementación:</font><br align="left"/><b>AlbumRepositorySqlite</b><br align="left"/></td></tr></table>>];
+    i_etiq [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#B85C38"><font color="white" point-size="7">«interface»</font><br/><font color="white"><b>EtiquetaRepository</b></font></td></tr>
+      <tr><td align="left">obtenerTodas<br align="left"/>crearOObtener (RN10)<br align="left"/></td></tr>
+      <tr><td bgcolor="#F6E9E1" align="left"><font point-size="7" color="#8a5a44">implementación:</font><br align="left"/><b>EtiquetaRepositorySqlite</b><br align="left"/></td></tr></table>>];
+    }
+    subgraph cluster_web {
+      label="Servicio web y ajustes (services/)"; fontsize=10;
+      style="rounded,filled"; fillcolor="#FFF3EC"; color="#d9a58c";
+    i_sync [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#B85C38"><font color="white" point-size="7">«interface»</font><br/><font color="white"><b>SyncService</b></font></td></tr>
+      <tr><td align="left">compartir<br align="left"/>reintentarPendientes<br align="left"/>eliminarDelServidor<br align="left"/></td></tr>
+      <tr><td bgcolor="#F6E9E1" align="left"><font point-size="7" color="#8a5a44">implementación:</font><br align="left"/><b>SyncServiceApi</b><br align="left"/><font color="#5F6B7A">usa DiarioRepository, ApiService,<br align="left"/>PreferenciasService,<br align="left"/>BitacoraService y MediaService<br align="left"/></font></td></tr></table>>];
+    i_api [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#B85C38"><font color="white" point-size="7">«interface»</font><br/><font color="white"><b>ApiService</b></font></td></tr>
+      <tr><td align="left">salud · registrarUsuario<br align="left"/>registrarHuella · subirFoto<br align="left"/>listarHuellas · obtenerHuella<br align="left"/>borrarHuella<br align="left"/></td></tr>
+      <tr><td bgcolor="#F6E9E1" align="left"><font point-size="7" color="#8a5a44">implementación:</font><br align="left"/><b>ApiServiceHttp</b><br align="left"/><font color="#5F6B7A">http · límite 10 s<br align="left"/>usa PreferenciasService<br align="left"/></font></td></tr></table>>];
+    i_pref [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#B85C38"><font color="white" point-size="7">«interface»</font><br/><font color="white"><b>PreferenciasService</b></font></td></tr>
+      <tr><td align="left">urlServidor · alias<br align="left"/>usuarioId (y guardar...)<br align="left"/></td></tr>
+      <tr><td bgcolor="#F6E9E1" align="left"><font point-size="7" color="#8a5a44">implementación:</font><br align="left"/><b>PreferenciasServiceLocal</b><br align="left"/><font color="#5F6B7A">shared_preferences<br align="left"/></font></td></tr></table>>];
+    }
+    subgraph cluster_ds {
+      label="data/datasources"; fontsize=10;
+      style="rounded,filled"; fillcolor="#FFF3EC"; color="#d9a58c";
+    c_db [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white"><tr><td bgcolor="#F6E9E1"><b>DiarioDatabase</b></td></tr><tr><td align="left">sqflite · huellas.db v2<br align="left"/>migración de 1 a 2<br align="left"/><font color="#5F6B7A">la comparten los 3<br align="left"/>repositorios SQLite</font><br align="left"/></td></tr></table>>];
+    }
+    subgraph cluster_arch {
+      label="Archivos planos (services/)"; fontsize=10;
+      style="rounded,filled"; fillcolor="#FFF3EC"; color="#d9a58c";
+    i_bit [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#B85C38"><font color="white" point-size="7">«interface»</font><br/><font color="white"><b>BitacoraService</b></font></td></tr>
+      <tr><td align="left">registrar · leer · limpiar<br align="left"/></td></tr>
+      <tr><td bgcolor="#F6E9E1" align="left"><font point-size="7" color="#8a5a44">implementación:</font><br align="left"/><b>BitacoraServiceArchivo</b><br align="left"/><font color="#5F6B7A">sync_log.txt<br align="left"/></font></td></tr></table>>];
+    i_exp [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#B85C38"><font color="white" point-size="7">«interface»</font><br/><font color="white"><b>ExportService</b></font></td></tr>
+      <tr><td align="left">exportarCsv · exportarJson<br align="left"/>compartirArchivo<br align="left"/></td></tr>
+      <tr><td bgcolor="#F6E9E1" align="left"><font point-size="7" color="#8a5a44">implementación:</font><br align="left"/><b>ExportServiceArchivos</b><br align="left"/><font color="#5F6B7A">CSV / JSON · share_plus<br align="left"/></font></td></tr></table>>];
+    }
+    subgraph cluster_hw {
+      label="Hardware (services/)"; fontsize=10;
+      style="rounded,filled"; fillcolor="#FFF3EC"; color="#d9a58c";
+    i_media [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#B85C38"><font color="white" point-size="7">«interface»</font><br/><font color="white"><b>MediaService</b></font></td></tr>
+      <tr><td align="left">tomarFoto · archivoDe<br align="left"/>borrarFoto<br align="left"/>prepararParaSubir (RN12)<br align="left"/></td></tr>
+      <tr><td bgcolor="#F6E9E1" align="left"><font point-size="7" color="#8a5a44">implementación:</font><br align="left"/><b>MediaServiceImagePicker</b><br align="left"/><font color="#5F6B7A">image_picker · image<br align="left"/></font></td></tr></table>>];
+    i_voz [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#B85C38"><font color="white" point-size="7">«interface»</font><br/><font color="white"><b>SpeechService</b></font></td></tr>
+      <tr><td align="left">iniciar · detener<br align="left"/></td></tr>
+      <tr><td bgcolor="#F6E9E1" align="left"><font point-size="7" color="#8a5a44">implementación:</font><br align="left"/><b>SpeechServiceNativo</b><br align="left"/><font color="#5F6B7A">speech_to_text<br align="left"/></font></td></tr></table>>];
+    i_ubic [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#B85C38"><font color="white" point-size="7">«interface»</font><br/><font color="white"><b>LocationService</b></font></td></tr>
+      <tr><td align="left">obtenerActual<br align="left"/>abrirEnGoogleMaps<br align="left"/></td></tr>
+      <tr><td bgcolor="#F6E9E1" align="left"><font point-size="7" color="#8a5a44">implementación:</font><br align="left"/><b>LocationServiceGeolocator</b><br align="left"/><font color="#5F6B7A">geolocator · url_launcher<br align="left"/></font></td></tr></table>>];
+    i_auth [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#B85C38"><font color="white" point-size="7">«interface»</font><br/><font color="white"><b>AuthService</b></font></td></tr>
+      <tr><td align="left">disponible · autenticar<br align="left"/>bloqueoActivado<br align="left"/>cambiarBloqueo<br align="left"/></td></tr>
+      <tr><td bgcolor="#F6E9E1" align="left"><font point-size="7" color="#8a5a44">implementación:</font><br align="left"/><b>AuthServiceLocal</b><br align="left"/><font color="#5F6B7A">local_auth<br align="left"/>shared_preferences<br align="left"/></font></td></tr></table>>];
+    }
+
+  subgraph cluster_dom {
+    label="Dominio (domain/models y domain/reglas): servicios y repositorios reciben y devuelven estos modelos; los errores llegan como AppException"; fontsize=11;
+    style="rounded,filled"; fillcolor="#F4F6F8"; color="#8a96a3";
+    m_entrada [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#5F6B7A"><font color="white"><b>EntradaDiario</b></font></td></tr>
+      <tr><td align="left">id? · uuid · titulo · contenido · fecha<br align="left"/>foto? · latitud? · longitud? · precision?<br align="left"/>animo : EstadoAnimo · dictado · calificacion<br align="left"/>compartida · albumId? · estadoSync : EstadoSync<br align="left"/>remoteId? · intentosSync<br align="left"/>etiquetas : List&lt;Etiqueta&gt;<br align="left"/><font color="#5F6B7A">toMap() · fromMap() · copyWith()</font><br align="left"/></td></tr></table>>];
+    m_album [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#5F6B7A"><font color="white"><b>Album</b></font></td></tr>
+      <tr><td align="left">id? · nombre<br align="left"/>descripcion? · creadoEn<br align="left"/></td></tr>
+      <tr><td bgcolor="#8a96a3"><font color="white"><b>AlbumResumen</b></font></td></tr>
+      <tr><td align="left">album · cantidad · fotoPortada?<br align="left"/></td></tr>
+      <tr><td bgcolor="#8a96a3"><font color="white"><b>Etiqueta</b></font></td></tr>
+      <tr><td align="left">id? · nombre<br align="left"/></td></tr></table>>];
+    m_enums [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#8a96a3"><font color="white"><font point-size="7">«enum»</font> <b>EstadoAnimo</b></font></td></tr>
+      <tr><td align="left">feliz · tranquilo · neutral<br align="left"/>cansado · triste<br align="left"/></td></tr>
+      <tr><td bgcolor="#8a96a3"><font color="white"><font point-size="7">«enum»</font> <b>EstadoSync</b></font></td></tr>
+      <tr><td align="left">local · pendiente<br align="left"/>sincronizada · error<br align="left"/></td></tr></table>>];
+    m_huella [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#5F6B7A"><font color="white"><b>HuellaCompartida</b></font></td></tr>
+      <tr><td align="left">id · uuidCliente · usuarioId · alias<br align="left"/>titulo · contenido · fecha<br align="left"/>latitud? · longitud? (3 decimales)<br align="left"/>animo · calificacion · creadoEn · fotoUrl?<br align="left"/></td></tr>
+      <tr><td bgcolor="#8a96a3"><font color="white"><b>PaginaHuellas</b></font></td></tr>
+      <tr><td align="left">total · limite · desplazamiento<br align="left"/>huellas : List&lt;HuellaCompartida&gt;<br align="left"/></td></tr></table>>];
+    m_reglas [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="2" bgcolor="white">
+      <tr><td bgcolor="#8a96a3"><font color="white"><b>reglas_negocio.dart</b></font></td></tr>
+      <tr><td align="left">validarTitulo · validarContenido<br align="left"/>validarCalificacion · validarFecha<br align="left"/>validarAlias · redondearCoordenada<br align="left"/>validarUrlServidor · validarNombreAlbum<br align="left"/>validarEtiquetas (RN10)<br align="left"/><font color="#5F6B7A">funciones puras, sin estado</font><br align="left"/></td></tr>
+      <tr><td bgcolor="#8a96a3"><font color="white"><b>AppException</b> (core/errors)</font></td></tr>
+      <tr><td align="left">mensaje · causa<br align="left"/><b>ServidorException</b>: codigoHttp,<br align="left"/>sinRespuesta, rechazoDefinitivo<br align="left"/><b>PermisoDenegadoException</b><br align="left"/></td></tr></table>>];
+  }
+
+  // Filas
+  {rank=same; pantallas; scope; deps;}
+  {rank=same; i_diario; i_album; i_etiq; i_sync; i_api; i_pref;}
+  {rank=same; c_db; i_media; i_voz; i_ubic; i_auth; i_bit; i_exp;}
+  {rank=same; m_entrada; m_album; m_enums; m_huella; m_reglas;}
+
+  // Orden de izquierda a derecha
+  pantallas -> scope -> deps [style=invis];
+  i_diario -> i_album -> i_etiq -> i_sync -> i_api -> i_pref [style=invis];
+  c_db -> i_media -> i_voz -> i_ubic -> i_auth -> i_bit -> i_exp [style=invis];
+  m_entrada -> m_album -> m_enums -> m_huella -> m_reglas [style=invis];
+  // Sólo para apilar las filas (weight=0: no tiran de la posición horizontal)
+  pantallas -> i_diario [style=invis, weight=0];
+  i_diario -> c_db [style=invis, weight=0];
+  c_db -> m_entrada [style=invis, weight=0];
+
+  // Relaciones
+  pantallas -> scope [label="AppScope.of(context)", constraint=false];
+  scope -> deps [arrowhead=none, arrowtail=diamond, dir=back, constraint=false];
+  deps -> i_sync [lhead=cluster_web, weight=0];
+  deps -> i_etiq [lhead=cluster_datos, weight=0];
+  i_ubic -> m_huella [ltail=cluster_hw, lhead=cluster_dom, style=dotted, arrowhead=vee, weight=0];
+}

@@ -1,26 +1,90 @@
+// Vista de implementación de Huellas 2.0: qué hay en el teléfono, qué hay en el
+// servidor y cómo se comunican. Coincide con lib/core/dependencias.dart
+// (Dependencias.produccion) y con backend/app/.
+// Las dependencias entre clases de la app están en clases_app.dot y las del
+// servidor en backend_capas.dot.
+// Render: dot -Tpng -Gdpi=200 arquitectura.dot -o arquitectura.png
 digraph A {
-  rankdir=LR; fontname="Helvetica"; nodesep=0.35; ranksep=0.9; compound=true;
-  node [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#6b5e55"];
-  edge [fontname="Helvetica", fontsize=9, color="#6b5e55"];
-  subgraph cluster_tel { label="iPhone 13 / simulador iOS · App Flutter «Huellas»"; style="rounded,filled"; fillcolor="#FBEDE4"; color="#B85C38"; fontsize=11;
-    pres [label="Presentación\nPantallas: Lista, Detalle, Nueva entrada,\nÁlbumes (GridView), Explorar (GridView),\nMapa, Ajustes · Drawer y rutas"];
-    serv [label="Servicios\nApiService (http) · SyncService (cola)\nExportService (CSV/JSON)\nMedia · Voz · Ubicación · Auth"];
-    datos [label="Datos\nDiarioRepository (SQLite v2)\nmigración v1 → v2"];
-    subgraph cluster_alm { label="Almacenamiento del teléfono"; style="rounded,filled"; fillcolor="#F4ECF7"; color="#7a4f8a";
-      sqlite [label="SQLite huellas.db\nalbumes · entradas · etiquetas\nentrada_etiquetas", shape=cylinder];
-      planos [label="Archivos planos\nhuellas_AAAAMMDD.csv / .json\nsync_log.txt", shape=note];
-      fotos [label="fotos/*.jpg", shape=folder];
-      prefs [label="SharedPreferences\nURL servidor · alias · Face ID", shape=note];
+  rankdir=TB; remincross=false; fontname="Helvetica"; nodesep=0.25; ranksep=0.42; compound=true; newrank=true;
+  node [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#6b5e55", margin="0.1,0.05"];
+  edge [fontname="Helvetica", fontsize=9, color="#6b5e55", fontcolor="#4a4039", arrowsize=0.7];
+
+  subgraph cluster_tel {
+    label="iPhone (iOS) · App Flutter «Huellas» (lib/)"; fontsize=12;
+    style="rounded,filled"; fillcolor="#FBEDE4"; color="#B85C38";
+
+    core [label=<<b>core/dependencias.dart</b><br/>Dependencias.produccion()<br/>crea las implementaciones<br/>AppScope (InheritedWidget)<br/>las entrega a las pantallas>, fillcolor="#FFF8F3"];
+    pres [label=<<b>Presentación</b> (presentation/)<br/>Pantallas: Bloqueo (Face ID) · Lista · Nueva entrada<br/>Detalle · Álbumes · Álbum · Explorar · Explorar detalle<br/>Mapa de recuerdos · Ajustes · Bitácora · Acerca de<br/>AppRoutes (rutas con nombre) · AppDrawer · widgets>];
+    dominio [label=<<b>Dominio</b> (domain/)<br/>EntradaDiario · Album<br/>Etiqueta · HuellaCompartida<br/>reglas_negocio.dart<br/>interfaces de repositorios>, fillcolor="#FFF8F3"];
+
+    subgraph cluster_datos {
+      label="Datos (data/)"; fontsize=10;
+      style="rounded,filled"; fillcolor="#FFF3EC"; color="#d9a58c";
+      repos [label=<<b>Repositorios</b><br/>DiarioRepositorySqlite<br/>AlbumRepositorySqlite<br/>EtiquetaRepositorySqlite>];
+      db [label=<<b>DiarioDatabase</b> (sqflite)<br/>esquema v2<br/>migración v1 -&gt; v2>];
     }
-    hw [label="Hardware\nCámara · GPS · Micrófono · Face ID", fillcolor="#EEF5EC"];
+
+    subgraph cluster_serv {
+      label="Servicios (services/): una interfaz y su implementación"; fontsize=10;
+      style="rounded,filled"; fillcolor="#FFF3EC"; color="#d9a58c";
+      hwserv [label=<<b>MediaService</b> · <b>SpeechService</b><br/><b>LocationService</b> · <b>AuthService</b><br/>cámara, dictado, GPS, Face ID>];
+      export [label=<<b>ExportService</b><br/>CSV / JSON<br/>hoja de compartir de iOS>];
+      sync [label=<<b>SyncService</b><br/>compartir · reintentos (RN06)<br/>borrar del servidor (RN07)>];
+      bitacora [label=<<b>BitacoraService</b><br/>bitácora de envíos>];
+      prefs [label=<<b>PreferenciasService</b><br/>URL · alias · usuario_id>];
+      api [label=<<b>ApiService</b><br/>http · límite 10 s (RNF04)<br/>URL guardada en Ajustes>];
+    }
+
+    subgraph cluster_alm {
+      label="Almacenamiento del teléfono"; fontsize=10;
+      style="rounded,filled"; fillcolor="#F4ECF7"; color="#7a4f8a";
+      sqlite [label="huellas.db (SQLite)\nalbumes · entradas\netiquetas\nentrada_etiquetas", shape=cylinder, style=filled];
+      fotos [label="Documentos/fotos/*.jpg\n(MediaService)", shape=folder, style=filled];
+      planos [label="Documentos/sync_log.txt\n(BitacoraService)\nDocumentos/exportaciones/\nhuellas_AAAAMMDD.csv / .json\n(ExportService)", shape=note, style=filled];
+      shp [label="SharedPreferences\nurl_servidor · alias\nusuario_id\nbloqueo_biometrico\n(AuthService)", shape=note, style=filled];
+    }
+    hw [label="Hardware\nCámara y galería\nGPS · Micrófono\nFace ID", fillcolor="#EEF5EC", color="#5b7f52"];
   }
-  subgraph cluster_srv { label="Servidor en la Mac (red local) · nube opcional"; style="rounded,filled"; fillcolor="#E8F0F7"; color="#3d6a92"; fontsize=11;
-    api [label="FastAPI (Python)\nrouters /usuarios /huellas /fotos /salud\nesquemas Pydantic · validación (RN)"];
-    orm [label="SQLAlchemy\nmodelos Usuario, Huella, Foto"];
-    up [label="uploads/ (fotos)", shape=folder];
-    pg [label="PostgreSQL 17\nhuellas_db\nusuarios · huellas · fotos\n(backend/sql/schema.sql)", shape=cylinder, fillcolor="#FFFFFF"];
+
+  inet [label="Internet\nteselas de OpenStreetMap (flutter_map)\nGoogle Maps (url_launcher)", fillcolor="#F2F2F2", color="#8a8a8a", fontcolor="#4a4a4a"];
+
+  subgraph cluster_srv {
+    label="Mac del equipo · red local (backend/)"; fontsize=12;
+    style="rounded,filled"; fillcolor="#E8F0F7"; color="#3d6a92";
+    routers [label=<<b>FastAPI</b> · main.py · uvicorn en 0.0.0.0:8000<br/>iPhone: http://&lt;IP de la Mac&gt;:8000<br/>simulador: http://127.0.0.1:8000<br/>routers/: salud · usuarios · huellas · fotos<br/>schemas.py (Pydantic) · errores.py>];
+    servicios [label=<<b>servicios/</b><br/>usuarios · huellas<br/>fotos (Pillow)<br/>RN08 y RN13 (consultan la base)>];
+    orm [label=<<b>models.py</b> (SQLAlchemy 2)<br/>Usuario · Huella · Foto<br/>database.py · config.py>];
+    up [label="uploads/\n<uuid_cliente>.jpg", shape=folder, style=filled];
+    pg [label="PostgreSQL 17 · huellas_db\nusuarios · huellas · fotos\n(sql/schema.sql)", shape=cylinder, style=filled];
   }
-  pres -> serv; serv -> datos; datos -> sqlite; serv -> planos; serv -> fotos; serv -> prefs; serv -> hw [dir=both];
-  serv -> api [label="HTTP/JSON + multipart\n(red local; HTTPS si va a la nube)", dir=both, color="#1a5fb4", fontcolor="#1a5fb4", penwidth=1.6];
-  api -> orm -> pg; api -> up;
+
+  // Filas (de arriba abajo)
+  {rank=same; core; pres; dominio; inet;}
+  {rank=same; repos; sync; export; prefs;}
+  {rank=same; db; bitacora; hwserv; api; routers;}
+  {rank=same; hw; servicios; up;}
+  {rank=same; sqlite; fotos; planos; shp; orm; pg;}
+  pres -> dominio [style=invis];
+  sync -> export -> prefs [style=invis];
+  bitacora -> hwserv -> api [style=invis];
+  sqlite -> fotos -> planos -> shp [style=invis];
+
+  // App: cada capa usa la de abajo por medio de interfaces
+  core -> pres [label="inyecta\n(AppScope.of)", style=dashed];
+  pres -> export [lhead=cluster_serv, label=" usa las interfaces"];
+  pres -> repos [lhead=cluster_datos];
+  pres -> inet [style=dashed, color="#8a8a8a", label="mapas", fontcolor="#6a6a6a", constraint=false];
+  repos -> db;
+  db -> sqlite;
+  hwserv -> hw;
+  bitacora -> planos [ltail=cluster_serv, lhead=cluster_alm, label=" archivos y ajustes"];
+
+  // Servidor
+  routers -> servicios;
+  servicios -> orm;
+  servicios -> up [label="foto JPEG\nhasta 800 px"];
+  orm -> pg;
+
+  // App <-> servidor
+  api -> routers [dir=both, color="#1a5fb4", fontcolor="#1a5fb4", penwidth=1.6, label="HTTP/JSON\ny multipart"];
 }

@@ -1,20 +1,115 @@
+// Modelo de datos de Huellas 2.0.
+// Teléfono: lib/data/datasources/diario_database.dart (SQLite, versión 2).
+// Servidor: backend/sql/schema.sql (PostgreSQL 17) y backend/app/models.py.
+// Render: dot -Tpng -Gdpi=200 modelo_datos.dot -o modelo_datos.png
 digraph M {
-  rankdir=LR; fontname="Helvetica"; nodesep=0.4; ranksep=0.8;
+  rankdir=LR; fontname="Helvetica"; nodesep=0.3; ranksep=0.55; newrank=true;
   node [shape=plaintext, fontname="Helvetica", fontsize=10];
-  edge [fontname="Helvetica", fontsize=9, color="#6b5e55"];
-  subgraph cluster_l { label="Teléfono · SQLite (versión 2)"; style="rounded,filled"; fillcolor="#FBEDE4"; color="#B85C38";
-    albumes [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white"><tr><td bgcolor="#B85C38"><font color="white"><b>albumes</b></font></td></tr><tr><td align="left">id PK<br align="left"/>nombre UNIQUE<br align="left"/>descripcion<br align="left"/>creado_en<br align="left"/></td></tr></table>>];
-    entradas [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white"><tr><td bgcolor="#B85C38"><font color="white"><b>entradas</b></font></td></tr><tr><td align="left">id PK · uuid UNIQUE<br align="left"/>titulo · contenido · fecha<br align="left"/>foto · latitud · longitud · precision<br align="left"/>animo · dictado<br align="left"/><b>calificacion</b> (1-10)<br align="left"/><b>compartida</b> (0/1)<br align="left"/><b>album_id</b> FK<br align="left"/><b>estado_sync</b> · <b>remote_id</b><br align="left"/></td></tr></table>>];
-    etiquetas [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white"><tr><td bgcolor="#B85C38"><font color="white"><b>etiquetas</b></font></td></tr><tr><td align="left">id PK<br align="left"/>nombre UNIQUE NOCASE<br align="left"/></td></tr></table>>];
-    rel [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white"><tr><td bgcolor="#d9b8a6"><b>entrada_etiquetas</b></td></tr><tr><td align="left">entrada_id FK<br align="left"/>etiqueta_id FK<br align="left"/></td></tr></table>>];
+  edge [fontname="Helvetica", fontsize=9, color="#6b5e55", fontcolor="#4a4039"];
+
+  subgraph cluster_l {
+    label="Teléfono · SQLite huellas.db (versión 2)"; fontsize=12;
+    style="rounded,filled"; fillcolor="#FBEDE4"; color="#B85C38";
+
+    albumes [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td colspan="2" bgcolor="#B85C38"><font color="white"><b>albumes</b></font></td></tr>
+      <tr><td align="left" port="idw"><b>id</b></td><td align="left" port="ide"><font color="#5F6B7A">INTEGER PK autoincremento</font></td></tr>
+      <tr><td align="left">nombre</td><td align="left"><font color="#5F6B7A">TEXT NOT NULL · UNIQUE NOCASE</font></td></tr>
+      <tr><td align="left">descripcion</td><td align="left"><font color="#5F6B7A">TEXT (opcional)</font></td></tr>
+      <tr><td align="left">creado_en</td><td align="left"><font color="#5F6B7A">TEXT NOT NULL (ISO 8601)</font></td></tr>
+    </table>>];
+
+    etiquetas [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td colspan="2" bgcolor="#B85C38"><font color="white"><b>etiquetas</b></font></td></tr>
+      <tr><td align="left" port="idw"><b>id</b></td><td align="left" port="ide"><font color="#5F6B7A">INTEGER PK autoincremento</font></td></tr>
+      <tr><td align="left">nombre</td><td align="left"><font color="#5F6B7A">TEXT NOT NULL · UNIQUE NOCASE</font></td></tr>
+    </table>>];
+
+    rel [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td colspan="2" bgcolor="#d9b8a6"><b>entrada_etiquetas</b></td></tr>
+      <tr><td align="left" port="entradaw"><b>entrada_id</b></td><td align="left" port="entradae"><font color="#5F6B7A">FK entradas · ON DELETE CASCADE</font></td></tr>
+      <tr><td align="left" port="etiquetaw"><b>etiqueta_id</b></td><td align="left" port="etiquetae"><font color="#5F6B7A">FK etiquetas · ON DELETE CASCADE</font></td></tr>
+      <tr><td align="left" colspan="2"><font color="#5F6B7A">PK (entrada_id, etiqueta_id)</font></td></tr>
+    </table>>];
+
+    entradas [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td colspan="2" bgcolor="#B85C38"><font color="white"><b>entradas</b></font></td></tr>
+      <tr><td align="left" port="idw"><b>id</b></td><td align="left" port="ide"><font color="#5F6B7A">INTEGER PK autoincremento</font></td></tr>
+      <tr><td align="left" port="uuidw"><b>uuid</b></td><td align="left" port="uuide"><font color="#5F6B7A">TEXT NOT NULL · índice UNIQUE (RN13)</font></td></tr>
+      <tr><td align="left">titulo</td><td align="left"><font color="#5F6B7A">TEXT NOT NULL (RN01)</font></td></tr>
+      <tr><td align="left">contenido</td><td align="left"><font color="#5F6B7A">TEXT NOT NULL (RN01)</font></td></tr>
+      <tr><td align="left">fecha</td><td align="left"><font color="#5F6B7A">TEXT NOT NULL (ISO 8601) · índice</font></td></tr>
+      <tr><td align="left" port="fotow">foto</td><td align="left" port="fotoe"><font color="#5F6B7A">TEXT: nombre del archivo en fotos/</font></td></tr>
+      <tr><td align="left">latitud · longitud</td><td align="left"><font color="#5F6B7A">REAL (completas en el teléfono)</font></td></tr>
+      <tr><td align="left">precision</td><td align="left"><font color="#5F6B7A">REAL (metros)</font></td></tr>
+      <tr><td align="left">animo</td><td align="left"><font color="#5F6B7A">TEXT · por omisión 'neutral'</font></td></tr>
+      <tr><td align="left">dictado</td><td align="left"><font color="#5F6B7A">INTEGER 0/1</font></td></tr>
+      <tr><td align="left">calificacion</td><td align="left"><font color="#5F6B7A">INTEGER · por omisión 5 (RN02: 1-10)</font></td></tr>
+      <tr><td align="left">compartida</td><td align="left"><font color="#5F6B7A">INTEGER 0/1 (RN04)</font></td></tr>
+      <tr><td align="left" port="albumw"><b>album_id</b></td><td align="left" port="albume"><font color="#5F6B7A">FK albumes · ON DELETE SET NULL (RN11)</font></td></tr>
+      <tr><td align="left">estado_sync</td><td align="left"><font color="#5F6B7A">TEXT · por omisión 'local'</font></td></tr>
+      <tr><td align="left" port="remotew">remote_id</td><td align="left" port="remotee"><font color="#5F6B7A">INTEGER: id de la huella en el servidor</font></td></tr>
+      <tr><td align="left">intentos_sync</td><td align="left"><font color="#5F6B7A">INTEGER · por omisión 0 (RN06)</font></td></tr>
+    </table>>];
+
+    nota_l [shape=note, style=filled, fillcolor="#FFFDF8", color="#B85C38", fontsize=9, margin="0.12,0.06",
+      label="estado_sync: local · pendiente · sincronizada · error\lintentos_sync: fallos seguidos al enviar;\la los 3 pasa a «error» (RN06)\lMigración v1 -> v2: ALTER TABLE agrega\llas columnas nuevas sin borrar entradas\l"];
   }
-  subgraph cluster_s { label="Servidor · PostgreSQL"; style="rounded,filled"; fillcolor="#E8F0F7"; color="#3d6a92";
-    usuarios [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white"><tr><td bgcolor="#3d6a92"><font color="white"><b>usuarios</b></font></td></tr><tr><td align="left">id PK<br align="left"/>alias UNIQUE<br align="left"/>creado_en<br align="left"/></td></tr></table>>];
-    huellas [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white"><tr><td bgcolor="#3d6a92"><font color="white"><b>huellas</b></font></td></tr><tr><td align="left">id PK<br align="left"/>usuario_id FK<br align="left"/>uuid_cliente UNIQUE<br align="left"/>titulo · contenido · fecha<br align="left"/>latitud · longitud (3 decimales)<br align="left"/>animo · calificacion<br align="left"/>creado_en<br align="left"/></td></tr></table>>];
-    fotos [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white"><tr><td bgcolor="#3d6a92"><font color="white"><b>fotos</b></font></td></tr><tr><td align="left">id PK<br align="left"/>huella_id FK UNIQUE<br align="left"/>ruta · ancho · alto · bytes<br align="left"/>creado_en<br align="left"/></td></tr></table>>];
+
+  subgraph cluster_s {
+    label="Servidor · PostgreSQL 17 huellas_db (backend/sql/schema.sql)"; fontsize=12;
+    style="rounded,filled"; fillcolor="#E8F0F7"; color="#3d6a92";
+
+    usuarios [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td colspan="2" bgcolor="#3d6a92"><font color="white"><b>usuarios</b></font></td></tr>
+      <tr><td align="left" port="idw"><b>id</b></td><td align="left" port="ide"><font color="#5F6B7A">INTEGER IDENTITY PK</font></td></tr>
+      <tr><td align="left">alias</td><td align="left"><font color="#5F6B7A">VARCHAR(20) · CHECK RN09<br align="left"/>índice UNIQUE lower(alias)<br align="left"/></font></td></tr>
+      <tr><td align="left">creado_en</td><td align="left"><font color="#5F6B7A">TIMESTAMP · LOCALTIMESTAMP</font></td></tr>
+    </table>>];
+
+    huellas [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td colspan="2" bgcolor="#3d6a92"><font color="white"><b>huellas</b></font></td></tr>
+      <tr><td align="left" port="idw"><b>id</b></td><td align="left" port="ide"><font color="#5F6B7A">INTEGER IDENTITY PK</font></td></tr>
+      <tr><td align="left" port="usuariow"><b>usuario_id</b></td><td align="left" port="usuarioe"><font color="#5F6B7A">FK usuarios · ON DELETE CASCADE</font></td></tr>
+      <tr><td align="left" port="uuidw"><b>uuid_cliente</b></td><td align="left" port="uuide"><font color="#5F6B7A">UUID NOT NULL UNIQUE (RN13)</font></td></tr>
+      <tr><td align="left">titulo</td><td align="left"><font color="#5F6B7A">VARCHAR(60) · CHECK 3 a 60 (RN01)</font></td></tr>
+      <tr><td align="left">contenido</td><td align="left"><font color="#5F6B7A">TEXT · CHECK no vacío (RN01)</font></td></tr>
+      <tr><td align="left">fecha</td><td align="left"><font color="#5F6B7A">TIMESTAMP · índice (fecha, id)</font></td></tr>
+      <tr><td align="left">latitud</td><td align="left"><font color="#5F6B7A">NUMERIC(6,3) · -90 a 90 (RN05)</font></td></tr>
+      <tr><td align="left">longitud</td><td align="left"><font color="#5F6B7A">NUMERIC(7,3) · -180 a 180 (RN05)</font></td></tr>
+      <tr><td align="left">animo</td><td align="left"><font color="#5F6B7A">VARCHAR(10) · CHECK 5 valores</font></td></tr>
+      <tr><td align="left">calificacion</td><td align="left"><font color="#5F6B7A">SMALLINT · CHECK 1 a 10 (RN02)</font></td></tr>
+      <tr><td align="left">creado_en</td><td align="left"><font color="#5F6B7A">TIMESTAMP · LOCALTIMESTAMP</font></td></tr>
+      <tr><td align="left" colspan="2"><font color="#5F6B7A">CHECK: latitud y longitud, las dos o ninguna</font></td></tr>
+    </table>>];
+
+    fotos [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td colspan="2" bgcolor="#3d6a92"><font color="white"><b>fotos</b></font></td></tr>
+      <tr><td align="left" port="idw"><b>id</b></td><td align="left" port="ide"><font color="#5F6B7A">INTEGER IDENTITY PK</font></td></tr>
+      <tr><td align="left" port="huellaw"><b>huella_id</b></td><td align="left" port="huellae"><font color="#5F6B7A">FK huellas · UNIQUE · ON DELETE CASCADE</font></td></tr>
+      <tr><td align="left" port="rutaw">ruta</td><td align="left" port="rutae"><font color="#5F6B7A">VARCHAR(100): &lt;uuid_cliente&gt;.jpg en uploads/</font></td></tr>
+      <tr><td align="left">ancho · alto</td><td align="left"><font color="#5F6B7A">INTEGER · CHECK 1 a 800 px (RN12)</font></td></tr>
+      <tr><td align="left">bytes</td><td align="left"><font color="#5F6B7A">INTEGER · CHECK hasta 2 MB (RN12)</font></td></tr>
+      <tr><td align="left">creado_en</td><td align="left"><font color="#5F6B7A">TIMESTAMP · LOCALTIMESTAMP</font></td></tr>
+    </table>>];
   }
-  albumes -> entradas [label="1 : N", arrowhead=crow];
-  entradas -> rel [label="1 : N", arrowhead=crow]; etiquetas -> rel [label="1 : N", arrowhead=crow];
-  usuarios -> huellas [label="1 : N", arrowhead=crow]; huellas -> fotos [label="1 : 1"];
-  entradas -> huellas [label="se comparte como\n(uuid = uuid_cliente,\nremote_id = id)", style=dashed, color="#1a5fb4", fontcolor="#1a5fb4"];
+
+  // Columnas: [entrada_etiquetas, etiquetas, albumes] [nota, entradas] [usuarios, huellas, fotos]
+  {rank=same; rel; etiquetas; albumes;}
+  {rank=same; entradas; nota_l;}
+  {rank=same; usuarios; huellas; fotos;}
+  etiquetas -> rel -> albumes [style=invis];
+  entradas -> nota_l [style=invis];
+
+  albumes:ide:e -> entradas:albumw:w [label="1 : N (opcional)", arrowhead=crow];
+  rel:entradae:e -> entradas:idw:w [dir=both, arrowtail=crow, arrowhead=none, label="N : 1"];
+  etiquetas:idw:w -> rel:etiquetaw:w [arrowhead=crow, label="1 : N", constraint=false];
+
+  huellas -> usuarios [dir=back, arrowtail=crow, arrowhead=none, xlabel="1 : N (usuario_id)  "];
+  huellas -> fotos [xlabel="1 : 0..1 (huella_id)  "];
+
+  entradas:uuide:e -> huellas:uuidw:w [style=dashed, color="#1a5fb4", fontcolor="#1a5fb4", penwidth=1.3,
+    label="sólo si compartida = 1:\nuuid -> uuid_cliente\nlatitud y longitud\nredondeadas a 3 decimales\nremote_id <- huellas.id"];
+  entradas:fotoe:e -> fotos:rutaw:w [style=dashed, color="#1a5fb4", fontcolor="#1a5fb4", penwidth=1.3,
+    label="la foto se sube\nreducida a 800 px (RN12)"];
 }
