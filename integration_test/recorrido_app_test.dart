@@ -4,18 +4,27 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:huellas/core/dependencias.dart';
+import 'package:http/http.dart' as http;
 import 'package:huellas/data/datasources/diario_database.dart';
+import 'package:huellas/data/repositories/album_repository_sqlite.dart';
 import 'package:huellas/data/repositories/diario_repository_sqlite.dart';
+import 'package:huellas/data/repositories/etiqueta_repository_sqlite.dart';
 import 'package:huellas/domain/models/entrada_diario.dart';
 import 'package:huellas/main.dart';
+import 'package:huellas/services/api_service.dart';
 import 'package:huellas/services/auth_service.dart';
+import 'package:huellas/services/bitacora_service.dart';
+import 'package:huellas/services/export_service.dart';
 import 'package:huellas/services/location_service.dart';
 import 'package:huellas/services/media_service.dart';
+import 'package:huellas/services/preferencias_service.dart';
 import 'package:huellas/services/speech_service.dart';
+import 'package:huellas/services/sync_service.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:uuid/uuid.dart';
 
 import 'demo_fotos.dart';
 
@@ -87,6 +96,11 @@ class AuthDemo implements AuthService {
   Future<bool> disponible() async => true;
 }
 
+/// Tooltip del botón del Drawer. La app usa los textos de Material en
+/// español de México (flutter_localizations), así que ya no dice
+/// "Open navigation menu".
+const menuDrawer = 'Abrir menú de navegación';
+
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -104,16 +118,27 @@ void main() {
   testWidgets('recorrido completo de Huellas', (t) async {
     await initializeDateFormatting('es_MX');
     final media = MediaDemo([fotoPlayaB64, fotoAtardecerB64, fotoCarreteraB64]);
-    final repo = DiarioRepositorySqlite(DiarioDatabase(), media);
+    final baseDeDatos = DiarioDatabase();
+    final repo = DiarioRepositorySqlite(baseDeDatos, media);
     for (final e in await repo.obtenerTodas()) {
       await repo.eliminar(e);
     }
+    final preferencias = PreferenciasServiceLocal();
+    final api = ApiServiceHttp(http.Client(), preferencias);
+    final bitacora = BitacoraServiceArchivo();
     final deps = Dependencias(
       diario: repo,
+      albumes: AlbumRepositorySqlite(baseDeDatos),
+      etiquetas: EtiquetaRepositorySqlite(baseDeDatos),
       media: media,
       voz: VozDemo(),
       ubicacion: LocationServiceGeolocator(), // GPS real del simulador
       auth: AuthDemo(),
+      preferencias: preferencias,
+      api: api,
+      sync: SyncServiceApi(repo, api, preferencias, bitacora, media),
+      bitacora: bitacora,
+      exportacion: ExportServiceArchivos(),
     );
 
     await t.pumpWidget(HuellasApp(dependencias: deps));
@@ -148,6 +173,7 @@ void main() {
     // Dos entradas más en otros lugares de Yucatán para el mapa.
     final ahora = DateTime.now();
     await repo.guardar(EntradaDiario(
+      uuid: const Uuid().v4(),
       titulo: 'Atardecer en Izamal',
       contenido: 'Caminamos por el convento amarillo y vimos el atardecer desde la pirámide.',
       fecha: ahora.subtract(const Duration(days: 2)),
@@ -156,6 +182,7 @@ void main() {
       animo: EstadoAnimo.tranquilo,
     ));
     await repo.guardar(EntradaDiario(
+      uuid: const Uuid().v4(),
       titulo: 'Rumbo a Valladolid',
       contenido: 'Salimos temprano por la carretera. Mucho tráfico, pero valió la pena.',
       fecha: ahora.subtract(const Duration(days: 5)),
@@ -177,13 +204,29 @@ void main() {
     await esperar(t);
 
     // Drawer, mapa general y ajustes.
-    await t.tap(find.byTooltip('Open navigation menu'));
+    await t.tap(find.byTooltip(menuDrawer));
     await captura(t, '12_menu_drawer');
     await t.tap(find.text('Mapa de recuerdos'));
     await captura(t, '13_mapa_de_recuerdos', 8);
-    await t.tap(find.byTooltip('Open navigation menu'));
+    await t.tap(find.byTooltip(menuDrawer));
     await esperar(t, 1);
     await t.tap(find.text('Ajustes'));
     await captura(t, '14_ajustes_face_id');
+
+    // Pantallas nuevas del Proyecto Final.
+    await t.tap(find.byTooltip(menuDrawer));
+    await esperar(t, 1);
+    await t.tap(find.text('Álbumes'));
+    await captura(t, '15_albumes');
+    await t.tap(find.byTooltip(menuDrawer));
+    await esperar(t, 1);
+    await t.tap(find.text('Explorar'));
+    // Sin servidor muestra el error con "Reintentar" y "Revisar ajustes";
+    // con el servidor encendido muestra la cuadrícula de huellas.
+    await captura(t, '16_explorar', 4);
+    await t.tap(find.byTooltip(menuDrawer));
+    await esperar(t, 1);
+    await t.tap(find.text('Acerca de'));
+    await captura(t, '17_acerca_de');
   });
 }

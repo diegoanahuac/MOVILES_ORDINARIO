@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../core/dependencias.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Muestra la foto guardada de una entrada. Resuelve la ruta del archivo de
 /// forma asíncrona con un FutureBuilder.
@@ -20,7 +21,7 @@ class FotoEntrada extends StatelessWidget {
       future: media.archivoDe(nombre!),
       builder: (context, snap) {
         if (!snap.hasData) {
-          return const ColoredBox(color: Color(0xFFE9DFD3));
+          return const ColoredBox(color: AppTheme.fondoFoto);
         }
         return Image.file(
           snap.data!,
@@ -37,7 +38,7 @@ class _SinFoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const ColoredBox(
-        color: Color(0xFFE9DFD3),
+        color: AppTheme.fondoFoto,
         child: Center(child: Icon(Icons.photo_outlined, color: Colors.black38)),
       );
 }

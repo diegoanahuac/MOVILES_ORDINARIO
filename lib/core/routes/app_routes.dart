@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../../presentation/screens/acerca_screen.dart';
 import '../../presentation/screens/ajustes_screen.dart';
+import '../../presentation/screens/album_detalle_screen.dart';
+import '../../presentation/screens/albumes_screen.dart';
+import '../../presentation/screens/bitacora_screen.dart';
 import '../../presentation/screens/bloqueo_screen.dart';
 import '../../presentation/screens/detalle_entrada_screen.dart';
+import '../../presentation/screens/explorar_detalle_screen.dart';
+import '../../presentation/screens/explorar_screen.dart';
 import '../../presentation/screens/lista_entradas_screen.dart';
-import '../../presentation/screens/nueva_entrada_screen.dart';
 import '../../presentation/screens/mapa_entradas_screen.dart';
+import '../../presentation/screens/nueva_entrada_screen.dart';
 
 /// Rutas con nombre de la aplicación y su fábrica de pantallas.
 abstract final class AppRoutes {
@@ -17,9 +22,19 @@ abstract final class AppRoutes {
   static const mapa = '/mapa';
   static const ajustes = '/ajustes';
   static const acerca = '/acerca';
+  static const albumes = '/albumes';
+  static const albumDetalle = '/albumes/detalle';
+  static const explorar = '/explorar';
+  static const explorarDetalle = '/explorar/detalle';
+  static const bitacora = '/bitacora';
 
   /// Pantallas de primer nivel que se abren desde el Drawer.
-  static const delDrawer = {lista, mapa, ajustes, acerca};
+  static const delDrawer = {lista, albumes, explorar, mapa, ajustes, acerca};
+
+  /// Observa la navegación para avisar a una pantalla cuando se vuelve a ver
+  /// (por ejemplo, la lista recarga al regresar desde el Drawer). Sólo cuenta
+  /// pantallas completas (PageRoute), no diálogos ni menús.
+  static final observador = RouteObserver<PageRoute<dynamic>>();
 
   static Route<dynamic> generar(RouteSettings settings) {
     switch (settings.name) {
@@ -44,6 +59,24 @@ abstract final class AppRoutes {
         return _fade(settings, const AjustesScreen());
       case acerca:
         return _fade(settings, const AcercaScreen());
+      case albumes:
+        return _fade(settings, const AlbumesScreen());
+      case albumDetalle:
+        final albumId = settings.arguments;
+        if (albumId is! int) return _error(settings, 'Falta el id del álbum');
+        return MaterialPageRoute(
+            settings: settings, builder: (_) => AlbumDetalleScreen(albumId: albumId));
+      case explorar:
+        return _fade(settings, const ExplorarScreen());
+      case explorarDetalle:
+        // El argumento es el id de la huella en el servidor.
+        final id = settings.arguments;
+        if (id is! int) return _error(settings, 'Falta el id de la huella');
+        return MaterialPageRoute(
+            settings: settings, builder: (_) => ExplorarDetalleScreen(id: id));
+      case bitacora:
+        return MaterialPageRoute(
+            settings: settings, builder: (_) => const BitacoraScreen());
       default:
         return _error(settings, 'Ruta no encontrada: ${settings.name}');
     }

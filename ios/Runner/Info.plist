@@ -30,10 +30,17 @@
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Huellas usa la cámara para que tomes una foto que ilustre tu día.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Huellas usa Face ID para mantener tu diario privado.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Huellas se conecta al servidor del proyecto en tu red Wi-Fi para compartir las huellas que elijas y ver las de otros.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Huellas guarda dónde estabas al escribir cada entrada.</string>
 	<key>NSMicrophoneUsageDescription</key>

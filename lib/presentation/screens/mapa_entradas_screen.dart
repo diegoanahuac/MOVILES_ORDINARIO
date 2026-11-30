@@ -25,6 +25,21 @@ class _MapaEntradasScreenState extends State<MapaEntradasScreen> {
     _carga ??= AppScope.of(context).diario.obtenerTodas();
   }
 
+  /// Botón "Reintentar". La consulta se asigna en un bloque con llaves
+  /// (setState no debe devolver un Future) y se espera aquí para que un error
+  /// no quede como Future sin manejar: el FutureBuilder lo muestra.
+  Future<void> _recargar() async {
+    final carga = AppScope.of(context).diario.obtenerTodas();
+    setState(() {
+      _carga = carga;
+    });
+    try {
+      await carga;
+    } catch (_) {
+      // No se hace nada aquí: el FutureBuilder muestra el error.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -39,9 +54,7 @@ class _MapaEntradasScreenState extends State<MapaEntradasScreen> {
           if (snap.hasError) {
             return VistaError(
               mensaje: 'No se pudieron cargar tus entradas.',
-              reintentar: () => setState(() {
-                _carga = AppScope.of(context).diario.obtenerTodas();
-              }),
+              reintentar: _recargar,
             );
           }
           final conLugar = (snap.data ?? []).where((e) => e.tieneUbicacion).toList();

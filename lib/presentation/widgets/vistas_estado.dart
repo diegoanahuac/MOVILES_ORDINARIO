@@ -29,6 +29,37 @@ class VistaVacia extends StatelessWidget {
       );
 }
 
+/// [VistaVacia] dentro de un ListView con RefreshIndicator: aunque no haya
+/// nada que mostrar, se puede deslizar hacia abajo para recargar (igual que
+/// en las listas con datos).
+class VistaVaciaRecargable extends StatelessWidget {
+  const VistaVaciaRecargable({
+    super.key,
+    required this.alRecargar,
+    required this.icono,
+    required this.titulo,
+    this.detalle,
+  });
+
+  final Future<void> Function() alRecargar;
+  final IconData icono;
+  final String titulo;
+  final String? detalle;
+
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(
+        onRefresh: alRecargar,
+        child: ListView(
+          // Permite deslizar aunque el contenido quepa en la pantalla.
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            const SizedBox(height: 48),
+            VistaVacia(icono: icono, titulo: titulo, detalle: detalle),
+          ],
+        ),
+      );
+}
+
 /// Vista reutilizable de error con botón para reintentar.
 class VistaError extends StatelessWidget {
   const VistaError({super.key, required this.mensaje, required this.reintentar});

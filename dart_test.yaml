@@ -1,0 +1,12 @@
+# Configuración de `flutter test`.
+#
+# La etiqueta "backend" marca la prueba que habla con el servicio web real
+# (test/integracion_backend_test.dart). Declararla aquí quita la advertencia
+# "A tag was used that wasn't specified in dart_test.yaml". Sin
+# --dart-define=HUELLAS_BACKEND=... esa prueba se salta sola, así que
+# `flutter test` sigue funcionando sin el backend.
+#
+# Para correrla:
+#   flutter test --tags backend --dart-define=HUELLAS_BACKEND=http://127.0.0.1:8010
+tags:
+  backend:

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -43,9 +45,20 @@ class LocationServiceGeolocator implements LocationService {
       return Ubicacion(pos.latitude, pos.longitude, pos.accuracy);
     } on AppException {
       rethrow;
+    } on TimeoutException catch (e) {
+      // RNF04: se agotaron los 15 s. No se usa la última posición conocida
+      // porque puede ser de otro lugar; el formulario pregunta si se guarda
+      // sin ubicación.
+      throw AppException(
+          'El GPS tardó más de 15 s en responder. Prueba en un lugar más abierto.', e);
     } catch (e) {
-      // Si el GPS tarda demasiado se usa la última posición conocida.
-      final ultima = await Geolocator.getLastKnownPosition();
+      // Otro error del GPS: se usa la última posición conocida si la hay.
+      Position? ultima;
+      try {
+        ultima = await Geolocator.getLastKnownPosition();
+      } catch (_) {
+        // Tampoco hay última posición: se avisa abajo.
+      }
       if (ultima != null) {
         return Ubicacion(ultima.latitude, ultima.longitude, ultima.accuracy);
       }

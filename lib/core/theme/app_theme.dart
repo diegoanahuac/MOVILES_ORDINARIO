@@ -6,6 +6,9 @@ abstract final class AppTheme {
   static const arena = Color(0xFFF6EFE6);
   static const tinta = Color(0xFF2E2A27);
 
+  /// Fondo de las fotos mientras cargan o cuando no hay foto.
+  static const fondoFoto = Color(0xFFE9DFD3);
+
   static ThemeData claro() {
     final esquema = ColorScheme.fromSeed(
       seedColor: terracota,

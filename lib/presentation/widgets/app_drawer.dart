@@ -28,15 +28,21 @@ class AppDrawer extends StatelessWidget {
               child: Row(children: [
                 Icon(Icons.auto_stories, color: AppTheme.terracota, size: 36),
                 SizedBox(width: 12),
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Huellas',
-                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-                  Text('Tu diario con foto, voz y lugar'),
-                ]),
+                // Expanded: con letra grande (accesibilidad) el subtítulo baja
+                // de renglón en lugar de salirse del menú.
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Huellas',
+                        style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+                    Text('Tu diario con foto, voz y lugar'),
+                  ]),
+                ),
               ]),
             ),
             const Divider(height: 24),
             opcion(Icons.book_outlined, 'Mis entradas', AppRoutes.lista),
+            opcion(Icons.photo_album_outlined, 'Álbumes', AppRoutes.albumes),
+            opcion(Icons.travel_explore, 'Explorar', AppRoutes.explorar),
             opcion(Icons.map_outlined, 'Mapa de recuerdos', AppRoutes.mapa),
             opcion(Icons.settings_outlined, 'Ajustes', AppRoutes.ajustes),
             opcion(Icons.info_outline, 'Acerca de', AppRoutes.acerca),
