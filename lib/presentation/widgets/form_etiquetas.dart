@@ -58,8 +58,12 @@ class _CampoEtiquetasState extends State<CampoEtiquetas> {
       return;
     }
     setState(() => _error = null);
-    // reset() vacía el campo y quita el aviso "Toca + para agregar…".
-    _campo.currentState?.reset();
+    // Se vacía el campo y se vuelve a validar para quitar el aviso "Toca +
+    // para agregar…". No se usa reset(): regresa al texto que tenía el campo
+    // la última vez que el formulario se reconstruyó (por ejemplo, al elegir
+    // el ánimo con la etiqueta a medio escribir) y el aviso volvía a salir.
+    _texto.clear();
+    _campo.currentState?.validate();
     widget.alCambiar([...widget.seleccionadas, nombre.trim()]);
   }
 

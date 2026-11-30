@@ -6,6 +6,7 @@ import '../../core/errors/app_exception.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../domain/reglas/reglas_negocio.dart';
+import '../../services/api_service.dart';
 import '../../services/preferencias_service.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/vistas_estado.dart';
@@ -210,9 +211,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
       final salud = await deps.api.salud(url: url);
       correcto = salud.todoBien;
       titulo = correcto ? 'Conexión correcta' : 'El servidor responde con problemas';
-      mensaje = 'Servidor: ${salud.estado}\n'
-          'Base de datos: ${salud.baseDeDatos}\n'
-          'Versión: ${salud.version}';
+      mensaje = textoSalud(salud);
       if (url != _urlGuardada) {
         mensaje += '\n\nEsta URL todavía no está guardada: toca "Guardar y registrar" para usarla.';
       }
@@ -321,7 +320,9 @@ class _AjustesScreenState extends State<AjustesScreen> {
           }
           return ListView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.only(bottom: 32),
+            // Espacio al final para que los avisos de abajo (por ejemplo, el de
+            // "entradas exportadas") no tapen la última opción.
+            padding: const EdgeInsets.only(bottom: 120),
             children: [
               const _TituloSeccion('Servidor'),
               _seccionServidor(),
@@ -385,7 +386,9 @@ class _AjustesScreenState extends State<AjustesScreen> {
             decoration: const InputDecoration(
               labelText: 'URL del servidor',
               hintText: 'http://192.168.1.10:8000',
-              helperText: 'Simulador: http://127.0.0.1:8000 · iPhone: la IP de tu Mac',
+              // Un renglón para cada caso, para que no quede una palabra suelta.
+              helperText: 'Simulador: http://127.0.0.1:8000\n'
+                  'iPhone: http://<IP de tu Mac>:8000',
               helperMaxLines: 2,
               prefixIcon: Icon(Icons.dns_outlined),
             ),
@@ -467,6 +470,16 @@ class _AjustesScreenState extends State<AjustesScreen> {
   Widget _iconoOCarga(bool cargando, IconData icono) => cargando
       ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
       : Icon(icono);
+}
+
+/// Resultado de GET /salud en palabras: el servidor responde "ok", que se
+/// muestra como "en línea" y "conectada". La versión es la de la API (1.0),
+/// no la de la app (2.0, en Acerca de).
+String textoSalud(SaludServidor salud) {
+  String legible(String valor, String siEstaBien) => valor == 'ok' ? siEstaBien : valor;
+  return 'Servidor: ${legible(salud.estado, 'en línea')}\n'
+      'Base de datos: ${legible(salud.baseDeDatos, 'conectada')}\n'
+      'Versión de la API: ${salud.version}';
 }
 
 /// Encabezado de cada sección de Ajustes.

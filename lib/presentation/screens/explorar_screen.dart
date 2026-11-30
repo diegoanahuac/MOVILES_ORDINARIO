@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -146,15 +148,24 @@ class _ExplorarScreenState extends State<ExplorarScreen> {
             onSelected: (_) => _cambiarFiltro(animo),
           ),
         );
+    // El borde derecho se desvanece: así se nota que la fila sigue y un chip
+    // a medias no parece cortado por error.
     return SizedBox(
       height: 56,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        children: [
-          chip(null, 'Todas'),
-          for (final a in EstadoAnimo.values) chip(a, '${a.emoji} ${a.etiqueta}'),
-        ],
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (rect) => const LinearGradient(
+          colors: [Colors.black, Colors.black, Colors.transparent],
+          stops: [0, 0.85, 1],
+        ).createShader(rect),
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(12, 8, 40, 8),
+          children: [
+            chip(null, 'Todas'),
+            for (final a in EstadoAnimo.values) chip(a, '${a.emoji} ${a.etiqueta}'),
+          ],
+        ),
       ),
     );
   }
@@ -260,19 +271,20 @@ class _CuadriculaHuellasState extends State<_CuadriculaHuellas> {
           slivers: [
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-              sliver: SliverGrid.builder(
-                // Columnas de máximo 220 px: 2 en el iPhone, más en el iPad.
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 220,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 0.75,
-                ),
-                itemCount: _huellas.length,
-                itemBuilder: (_, i) => _TarjetaHuella(
-                  huella: _huellas[i],
-                  esMia: _huellas[i].usuarioId == widget.miUsuarioId,
-                  alTocar: () => widget.alTocar(_huellas[i]),
+              // Se mide el ancho disponible para que cada tarjeta tenga la foto
+              // completa (4:3, sin recortar los lados) más el texto debajo.
+              sliver: SliverLayoutBuilder(
+                builder: (context, restricciones) => SliverGrid.builder(
+                  gridDelegate: delegadoCuadriculaHuellas(
+                    restricciones.crossAxisExtent,
+                    MediaQuery.textScalerOf(context),
+                  ),
+                  itemCount: _huellas.length,
+                  itemBuilder: (_, i) => _TarjetaHuella(
+                    huella: _huellas[i],
+                    esMia: _huellas[i].usuarioId == widget.miUsuarioId,
+                    alTocar: () => widget.alTocar(_huellas[i]),
+                  ),
                 ),
               ),
             ),
@@ -323,6 +335,30 @@ class _CuadriculaHuellasState extends State<_CuadriculaHuellas> {
   }
 }
 
+/// Proporción (ancho / alto) de la foto en las tarjetas de Explorar.
+const proporcionFotoHuella = 4 / 3;
+
+/// Columnas de Explorar de máximo 220 px de ancho (2 en el iPhone, más en el
+/// iPad). Cada celda mide la foto completa en 4:3 más el texto (título de dos
+/// renglones, alias y fecha), que crece si el usuario agranda la letra.
+SliverGridDelegate delegadoCuadriculaHuellas(double ancho, TextScaler escala) {
+  const espacio = 12.0;
+  const anchoMaximo = 220.0;
+  final columnas = math.max(1, (ancho / (anchoMaximo + espacio)).ceil());
+  final anchoCelda = (ancho - espacio * (columnas - 1)) / columnas;
+  final altoTexto = 22 + // márgenes
+      escala.scale(14) * 1.25 * 2 + // título (dos renglones)
+      math.max(16, escala.scale(12) * 1.4) + // alias y calificación
+      escala.scale(11) * 1.4 + // fecha
+      4; // holgura
+  return SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: columnas,
+    mainAxisSpacing: espacio,
+    crossAxisSpacing: espacio,
+    mainAxisExtent: anchoCelda / proporcionFotoHuella + altoTexto,
+  );
+}
+
 /// Una huella en la cuadrícula: foto (o el emoji del ánimo), título, alias,
 /// calificación y fecha.
 class _TarjetaHuella extends StatelessWidget {
@@ -342,7 +378,9 @@ class _TarjetaHuella extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
+            // Las fotos que sube la app y las del sembrado son 4:3.
+            AspectRatio(
+              aspectRatio: proporcionFotoHuella,
               child: Stack(fit: StackFit.expand, children: [
                 if (huella.tieneFoto)
                   FotoRemota(url: huella.fotoUrl, anchoEnMemoria: 400)
@@ -354,30 +392,36 @@ class _TarjetaHuella extends StatelessWidget {
                   const Positioned(top: 6, right: 6, child: _Globo(texto: 'Tuya', resaltado: true)),
               ]),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(
-                  huella.titulo,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 2),
-                Row(children: [
-                  Expanded(
-                    child: Text(
-                      '@${huella.alias}',
+            // Título de hasta dos renglones; alias, calificación y fecha abajo.
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(
+                    huella.titulo,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600, height: 1.25),
+                  ),
+                  const Spacer(),
+                  Row(children: [
+                    Expanded(
+                      child: Text(
+                        '@${huella.alias}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: Colors.black54),
+                      ),
+                    ),
+                    const Icon(Icons.star_rounded, size: 16, color: Colors.amber),
+                    Text('${huella.calificacion}', style: const TextStyle(fontSize: 12)),
+                  ]),
+                  Text(fecha,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: Colors.black54),
-                    ),
-                  ),
-                  const Icon(Icons.star_rounded, size: 16, color: Colors.amber),
-                  Text('${huella.calificacion}', style: const TextStyle(fontSize: 12)),
+                      style: const TextStyle(fontSize: 11, color: Colors.black45)),
                 ]),
-                Text(fecha, style: const TextStyle(fontSize: 11, color: Colors.black45)),
-              ]),
+              ),
             ),
           ],
         ),

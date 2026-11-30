@@ -167,10 +167,12 @@ class _ListaEntradasScreenState extends State<ListaEntradasScreen>
       if (mounted) mostrarMensaje(context, 'Huella compartida');
     } on AppException catch (e) {
       // La entrada ya está guardada en el teléfono; queda pendiente (RN06).
+      // Sin conexión el aviso es corto: el botón "Ajustes" ya dice dónde
+      // revisar la URL (el detalle completo queda en la bitácora).
       if (!mounted) return;
       final sinConexion = e is ServidorException && e.sinRespuesta;
       _avisarErrorDeEnvio(sinConexion
-          ? 'Se guardó; se enviará cuando haya conexión: ${e.mensaje}'
+          ? 'Sin conexión: se guardó y se enviará después.'
           : 'Se guardó, pero no se pudo compartir: ${e.mensaje}');
     } finally {
       _terminarEnvio();
@@ -212,9 +214,10 @@ class _ListaEntradasScreenState extends State<ListaEntradasScreen>
         mostrarMensaje(context,
             resumen.enviadas == 1 ? 'Se envió 1 huella' : 'Se enviaron ${resumen.enviadas} huellas');
       } else {
+        final motivo = resumen.sinConexion ? 'sin conexión con el servidor' : resumen.ultimoError;
         _avisarErrorDeEnvio(resumen.enviadas > 0
-            ? 'Se enviaron ${resumen.enviadas}, pero fallaron ${resumen.fallidas}: ${resumen.ultimoError}'
-            : 'No se pudo enviar: ${resumen.ultimoError}');
+            ? 'Se enviaron ${resumen.enviadas}, pero fallaron ${resumen.fallidas}: $motivo'
+            : 'No se pudo enviar: $motivo');
       }
     } on AppException catch (e) {
       if (mounted) mostrarMensaje(context, e.mensaje, error: true);
@@ -342,9 +345,10 @@ class _ListaEntradasScreenState extends State<ListaEntradasScreen>
         Expanded(
           child: _Filtro<EstadoAnimo?>(
             icono: Icons.mood_outlined,
+            sinFiltro: 'Ánimo: todos',
             valor: _filtroAnimo,
             opciones: {
-              null: 'Todos los ánimos',
+              null: 'Todos',
               for (final a in EstadoAnimo.values) a: '${a.emoji} ${a.etiqueta}',
             },
             alCambiar: (valor) {
@@ -357,9 +361,10 @@ class _ListaEntradasScreenState extends State<ListaEntradasScreen>
         Expanded(
           child: _Filtro<int?>(
             icono: Icons.photo_album_outlined,
+            sinFiltro: 'Álbum: todos',
             valor: _filtroAlbumId,
             opciones: {
-              null: 'Todos los álbumes',
+              null: 'Todos',
               for (final album in albumes) album.id: album.nombre,
             },
             alCambiar: (valor) {
@@ -374,16 +379,20 @@ class _ListaEntradasScreenState extends State<ListaEntradasScreen>
 }
 
 /// Lista desplegable compacta para un filtro. [opciones] relaciona cada valor
-/// con su texto; el valor null significa "sin filtro".
+/// con su texto en el menú; el valor null significa "sin filtro". Sin filtro,
+/// el botón muestra [sinFiltro] ("Ánimo: todos"), que cabe en medio ancho de
+/// un iPhone; con filtro, el botón se resalta y muestra la opción elegida.
 class _Filtro<T> extends StatelessWidget {
   const _Filtro({
     required this.icono,
+    required this.sinFiltro,
     required this.valor,
     required this.opciones,
     required this.alCambiar,
   });
 
   final IconData icono;
+  final String sinFiltro;
   final T valor;
   final Map<T, String> opciones;
   final ValueChanged<T> alCambiar;
@@ -391,6 +400,7 @@ class _Filtro<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final activo = valor != null;
+    const estilo = TextStyle(fontSize: 14, color: Colors.black87);
     return Container(
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -404,11 +414,25 @@ class _Filtro<T> extends StatelessWidget {
         Expanded(
           child: DropdownButton<T>(
             // Si el valor ya no está entre las opciones (por ejemplo, un álbum
-            // que se borró), se muestra "Todos" en lugar de fallar.
+            // que se borró), se muestra como "sin filtro" en lugar de fallar.
             value: opciones.containsKey(valor) ? valor : null,
             isExpanded: true,
             underline: const SizedBox.shrink(),
             borderRadius: BorderRadius.circular(12),
+            style: estilo,
+            // Lo que se ve en el botón; el menú usa los textos de [opciones].
+            selectedItemBuilder: (_) => [
+              for (final opcion in opciones.entries)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    opcion.key == null ? sinFiltro : opcion.value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: estilo,
+                  ),
+                ),
+            ],
             items: [
               for (final opcion in opciones.entries)
                 DropdownMenuItem<T>(

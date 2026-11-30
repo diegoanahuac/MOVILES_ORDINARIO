@@ -221,18 +221,11 @@ class _DetalleEntradaScreenState extends State<DetalleEntradaScreen> {
       actions: [botonEliminar],
       flexibleSpace: FlexibleSpaceBar(
         centerTitle: true,
+        // Con 1.5 (el valor por omisión) un título de 25 letras ya no cabía.
+        expandedTitleScale: 1.3,
         // Deja espacio a los lados para el botón de regresar y el de eliminar.
         titlePadding: const EdgeInsetsDirectional.only(start: 56, end: 56, bottom: 16),
-        title: Text(
-          e.titulo,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
-            shadows: [Shadow(blurRadius: 6, color: Colors.black54)],
-          ),
-        ),
+        title: TituloEncabezado(e.titulo),
         background: Stack(
           fit: StackFit.expand,
           children: [
@@ -388,4 +381,31 @@ class _DetalleEntradaScreenState extends State<DetalleEntradaScreen> {
           ),
         ),
       );
+}
+
+/// Título que va sobre la foto. Con la barra abierta usa hasta dos renglones
+/// (hay espacio de sobra sobre la foto); al contraerse cabe en uno solo, como
+/// cualquier barra superior.
+class TituloEncabezado extends StatelessWidget {
+  const TituloEncabezado(this.titulo, {super.key});
+
+  final String titulo;
+
+  @override
+  Widget build(BuildContext context) {
+    // La SliverAppBar publica su altura actual en FlexibleSpaceBarSettings.
+    final barra = context.dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>();
+    final abierta = barra == null || barra.currentExtent > barra.minExtent + 48;
+    return Text(
+      titulo,
+      maxLines: abierta ? 2 : 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+      style: const TextStyle(
+        color: Colors.white,
+        fontWeight: FontWeight.w600,
+        shadows: [Shadow(blurRadius: 6, color: Colors.black54)],
+      ),
+    );
+  }
 }

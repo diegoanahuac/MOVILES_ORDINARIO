@@ -46,6 +46,10 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
   double _nivelVoz = 0;
   _Paso _paso = _Paso.editando;
 
+  /// Después del primer intento de guardar con errores, el título y el texto
+  /// se revisan mientras se escriben: el aviso se quita en cuanto se corrige.
+  bool _revisarAlEscribir = false;
+
   // ---------- Álbum ----------
   /// Valor especial del selector para la opción "Nuevo álbum…".
   static const _opcionNuevoAlbum = -1;
@@ -179,11 +183,15 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
   }
 
   void _alCambiarAlbum(int? valor) {
-    if (valor == _opcionNuevoAlbum) {
-      _crearAlbum();
-    } else {
+    if (valor != _opcionNuevoAlbum) {
       _albumId = valor;
+      return;
     }
+    // Mientras el diálogo está abierto, el selector sigue mostrando el álbum
+    // que estaba elegido (no "Nuevo álbum…"). didChange vuelve a llamar a
+    // este método con ese valor.
+    _campoAlbum.currentState?.didChange(_albumId);
+    _crearAlbum();
   }
 
   /// "Nuevo álbum…": abre el diálogo y, si se creó, lo deja seleccionado.
@@ -213,7 +221,10 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
 
   // ---------- Guardar (con GPS) ----------
   Future<void> _guardar() async {
-    if (!_form.currentState!.validate()) return;
+    if (!_form.currentState!.validate()) {
+      setState(() => _revisarAlEscribir = true);
+      return;
+    }
     final deps = AppScope.of(context);
     if (_escuchando) await deps.voz.detener();
 
@@ -332,6 +343,7 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
                   maxLength: tituloMaximo,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(labelText: 'Título del día'),
+                  autovalidateMode: _modoRevision,
                   validator: validarTitulo, // RN01
                 ),
                 const SizedBox(height: 4),
@@ -347,6 +359,7 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
                         ? 'Escuchando… habla con naturalidad'
                         : 'Escribe o toca el micrófono para dictar',
                   ),
+                  autovalidateMode: _modoRevision,
                   validator: validarContenido, // RN01
                 ),
                 const SizedBox(height: 12),
@@ -395,6 +408,9 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
     );
   }
 
+  AutovalidateMode get _modoRevision =>
+      _revisarAlEscribir ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled;
+
   Widget _subtitulo(String texto) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Text(texto, style: Theme.of(context).textTheme.titleSmall),
@@ -442,6 +458,9 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
         ),
         child: FloatingActionButton(
           heroTag: 'mic',
+          // Sombra corta: la de 6 (la normal) se asomaba bajo la barra superior.
+          elevation: 2,
+          highlightElevation: 4,
           backgroundColor: _escuchando ? Colors.red : null,
           onPressed: _paso == _Paso.editando ? _alternarDictado : null,
           tooltip: _escuchando ? 'Detener dictado' : 'Dictar con el micrófono',

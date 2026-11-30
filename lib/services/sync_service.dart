@@ -18,7 +18,16 @@ class ResumenSync {
   /// Mensaje del último error, para mostrarlo al usuario si algo falló.
   final String? ultimoError;
 
-  const ResumenSync({required this.enviadas, required this.fallidas, this.ultimoError});
+  /// true si el último error fue que el servidor no respondió (sin red, URL
+  /// equivocada o tiempo agotado). La UI lo usa para dar un aviso corto.
+  final bool sinConexion;
+
+  const ResumenSync({
+    required this.enviadas,
+    required this.fallidas,
+    this.ultimoError,
+    this.sinConexion = false,
+  });
 
   bool get huboEnvios => enviadas + fallidas > 0;
 }
@@ -131,6 +140,7 @@ class SyncServiceApi implements SyncService {
     var enviadas = 0;
     var fallidas = 0;
     String? ultimoError;
+    var sinConexion = false;
     for (final entrada in pendientes) {
       try {
         await compartir(entrada);
@@ -138,9 +148,15 @@ class SyncServiceApi implements SyncService {
       } on AppException catch (e) {
         fallidas++;
         ultimoError = e.mensaje;
+        sinConexion = e is ServidorException && e.sinRespuesta;
       }
     }
-    return ResumenSync(enviadas: enviadas, fallidas: fallidas, ultimoError: ultimoError);
+    return ResumenSync(
+      enviadas: enviadas,
+      fallidas: fallidas,
+      ultimoError: ultimoError,
+      sinConexion: sinConexion,
+    );
   }
 
   @override

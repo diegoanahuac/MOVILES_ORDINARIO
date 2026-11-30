@@ -32,7 +32,7 @@ String normalizarUrlServidor(String url) {
 class PreferenciasServiceLocal implements PreferenciasService {
   /// En el simulador la Mac es 127.0.0.1. En el iPhone se cambia en Ajustes
   /// por la IP de la Mac en la red Wi-Fi (por ejemplo http://192.168.1.10:8000),
-  /// o se compila con --dart-define=HUELLAS_URL=http://<IP-de-la-Mac>:8000.
+  /// o se compila con `--dart-define=HUELLAS_URL=http://<IP-de-la-Mac>:8000`.
   static const urlPorOmision = String.fromEnvironment('HUELLAS_URL',
       defaultValue: 'http://127.0.0.1:8000');
 

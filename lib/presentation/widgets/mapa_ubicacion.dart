@@ -19,11 +19,16 @@ class MapaUbicacion extends StatelessWidget {
     required this.puntos,
     this.zoom = 15,
     this.interactivo = true,
+    this.margenes = const EdgeInsets.all(48),
   });
 
   final List<PuntoMapa> puntos;
   final double zoom;
   final bool interactivo;
+
+  /// Espacio alrededor de los marcadores cuando la cámara se ajusta a varios
+  /// puntos (por ejemplo, más arriba si algo se dibuja encima del mapa).
+  final EdgeInsets margenes;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +42,7 @@ class MapaUbicacion extends StatelessWidget {
         ? MapOptions(
             initialCameraFit: CameraFit.coordinates(
               coordinates: puntos.map((p) => p.posicion).toList(),
-              padding: const EdgeInsets.all(48),
+              padding: margenes,
               maxZoom: 16,
             ),
             interactionOptions: interaccion,

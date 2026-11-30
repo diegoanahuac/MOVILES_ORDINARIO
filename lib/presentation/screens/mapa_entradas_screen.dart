@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../core/dependencias.dart';
 import '../../core/routes/app_routes.dart';
+import '../../core/theme/app_theme.dart';
 import '../../domain/models/entrada_diario.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/mapa_ubicacion.dart';
@@ -65,18 +66,44 @@ class _MapaEntradasScreenState extends State<MapaEntradasScreen> {
               detalle: 'Cada entrada que guardes con GPS aparecerá aquí.',
             );
           }
-          return MapaUbicacion(
-            puntos: [
-              for (final e in conLugar)
-                PuntoMapa(
-                  LatLng(e.latitud!, e.longitud!),
-                  alTocar: () => Navigator.pushNamed(context, AppRoutes.detalle,
-                      arguments: e.id),
-                ),
-            ],
-          );
+          return Stack(children: [
+            MapaUbicacion(
+              // Deja libre la parte de arriba, donde va el resumen.
+              margenes: const EdgeInsets.fromLTRB(40, 120, 40, 48),
+              puntos: [
+                for (final e in conLugar)
+                  PuntoMapa(
+                    LatLng(e.latitud!, e.longitud!),
+                    alTocar: () => Navigator.pushNamed(context, AppRoutes.detalle,
+                        arguments: e.id),
+                  ),
+              ],
+            ),
+            Positioned(
+              top: 12,
+              left: 12,
+              right: 12,
+              child: ResumenMapa(recuerdos: conLugar.length),
+            ),
+          ]);
         },
       ),
     );
   }
+}
+
+/// Tarjeta sobre el mapa: cuántos recuerdos hay y qué se puede hacer.
+class ResumenMapa extends StatelessWidget {
+  const ResumenMapa({super.key, required this.recuerdos});
+
+  final int recuerdos;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: ListTile(
+          leading: const Icon(Icons.place, color: AppTheme.terracota),
+          title: Text(recuerdos == 1 ? '1 recuerdo en el mapa' : '$recuerdos recuerdos en el mapa'),
+          subtitle: const Text('Toca un marcador para abrir la entrada'),
+        ),
+      );
 }

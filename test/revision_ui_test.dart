@@ -104,13 +104,13 @@ void main() {
       ));
       await t.pumpAndSettle();
 
-      await t.tap(find.text('Todos los álbumes'));
+      await t.tap(find.text('Álbum: todos'));
       await t.pumpAndSettle();
       await t.tap(find.text('Viaje a Bacalar').last);
       await t.pumpAndSettle();
 
       diario.fallar = true;
-      await t.tap(find.text('Todos los ánimos'));
+      await t.tap(find.text('Ánimo: todos'));
       await t.pumpAndSettle();
       await t.tap(_opcionAnimo(EstadoAnimo.feliz));
       // Un cuadro sin avanzar el reloj: el FutureBuilder se suscribe antes de
@@ -133,7 +133,7 @@ void main() {
       await t.pumpAndSettle();
 
       diario.fallar = true;
-      await t.tap(find.text('Todos los ánimos'));
+      await t.tap(find.text('Ánimo: todos'));
       await t.pumpAndSettle();
       await t.tap(_opcionAnimo(EstadoAnimo.feliz));
       await t.pumpAndSettle();
