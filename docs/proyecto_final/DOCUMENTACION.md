@@ -784,7 +784,7 @@ La rúbrica reparte 100 puntos en seis criterios; la documentación y los videos
 | Código de la app (.dart) | lib/ (50 archivos). Las pruebas están en test/ e integration_test/ |
 | Artefactos del servicio web | backend/: app/ (código), scripts/sembrar.py, tests/, requirements.txt, run.sh y README.md |
 | Script de la base de datos | backend/sql/schema.sql |
-| Videos | Tres videos narrados, uno por integrante, que se entregan como archivos aparte: Huellas2_Video1_Funcionamiento.mov (funcionamiento de la app), Huellas2_Video2_Almacenamiento_local.mov (código del almacenamiento local) y Huellas2_Video3_Servicios_web_y_BD.mov (código del servicio web y la base de datos). La grabación sin voz del recorrido automático en el simulador (entrega/videos/recorrido_simulador.mp4) se entrega junto con ellos, porque la carpeta entrega/ no está en git |
+| Videos | Tres videos narrados, uno por integrante, que se entregan como archivos aparte: Huellas2_Video1_Funcionamiento.mp4 (funcionamiento de la app), Huellas2_Video2_Almacenamiento_local.mp4 (código del almacenamiento local) y Huellas2_Video3_Servicios_web_y_BD.mp4 (código del servicio web y la base de datos). La grabación sin voz del recorrido automático en el simulador (entrega/videos/recorrido_simulador.mp4) se entrega junto con ellos, porque la carpeta entrega/ no está en git |
 | Guion de los videos | docs/proyecto_final/GUION_VIDEOS.md y su PDF, Huellas2_Guion_Videos.pdf |
 | Requisitos y diagramas | docs/proyecto_final/: REQUISITOS.md y su PDF, y los diagramas en .dot (fuente de Graphviz) y .png |
 | Capturas | docs/capturas_v2/ (simulador) y docs/capturas_iphone_v2/ (iPhone 13) |
