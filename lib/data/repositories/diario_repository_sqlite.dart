@@ -1,3 +1,5 @@
+// Repositorio de entradas con SQLite: consulta con filtros, guarda con etiquetas, borra y marca el envío.
+
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/errors/app_exception.dart';
@@ -8,10 +10,6 @@ import '../../domain/repositories/diario_repository.dart';
 import '../../services/media_service.dart';
 import '../datasources/diario_database.dart';
 
-/// Implementación del repositorio de entradas usando SQLite (paquete sqflite).
-///
-/// Todas las operaciones van envueltas en try-catch: los errores de la base de
-/// datos se traducen a [AppException] con un mensaje entendible.
 class DiarioRepositorySqlite implements DiarioRepository {
   DiarioRepositorySqlite(this._fuente, this._media);
 
@@ -25,7 +23,6 @@ class DiarioRepositorySqlite implements DiarioRepository {
   Future<List<EntradaDiario>> obtenerTodas({EstadoAnimo? animo, int? albumId}) async {
     try {
       final db = await _fuente.database;
-      // Se arma el WHERE sólo con los filtros que llegaron.
       final condiciones = <String>[];
       final argumentos = <Object>[];
       if (animo != null) {
@@ -71,19 +68,16 @@ class DiarioRepositorySqlite implements DiarioRepository {
 
   @override
   Future<EntradaDiario> guardar(EntradaDiario entrada, {List<int>? etiquetaIds}) async {
-    // RN13: el uuid identifica la entrada en el servidor; no puede ir vacío.
     if (entrada.uuid.trim().isEmpty) {
       throw const AppException('La entrada no tiene identificador (uuid).');
     }
-    final ids = etiquetaIds?.toSet(); // Sin ids repetidos.
+    final ids = etiquetaIds?.toSet();
     if (ids != null && ids.length > maxEtiquetasPorEntrada) {
       throw const AppException(
           'Una entrada lleva como máximo $maxEtiquetasPorEntrada etiquetas.');
     }
     try {
       final db = await _fuente.database;
-      // Transacción: la entrada y sus etiquetas se guardan juntas. Si algo
-      // falla (por ejemplo una etiqueta que no existe) no se guarda nada.
       final id = await db.transaction((txn) async {
         final int id;
         if (entrada.id == null) {
@@ -92,7 +86,6 @@ class DiarioRepositorySqlite implements DiarioRepository {
           id = entrada.id!;
           await txn.update(_entradas, entrada.toMap(), where: 'id = ?', whereArgs: [id]);
         }
-        // Sin lista de etiquetas (null) se conservan las que ya tenía.
         if (ids != null) {
           await txn.delete(_relacion, where: 'entrada_id = ?', whereArgs: [id]);
           for (final etiquetaId in ids) {
@@ -101,7 +94,6 @@ class DiarioRepositorySqlite implements DiarioRepository {
         }
         return id;
       });
-      // Se vuelve a leer para regresar la entrada con su id y sus etiquetas.
       final guardada = await obtenerPorId(id);
       return guardada ?? entrada.copyWith(id: id);
     } on DatabaseException catch (e) {
@@ -113,9 +105,7 @@ class DiarioRepositorySqlite implements DiarioRepository {
   Future<void> eliminar(EntradaDiario entrada) async {
     try {
       final db = await _fuente.database;
-      // Sus filas de entrada_etiquetas se borran solas (ON DELETE CASCADE).
       await db.delete(_entradas, where: 'id = ?', whereArgs: [entrada.id]);
-      // La foto vive fuera de la base; se borra después de eliminar el registro.
       if (entrada.tieneFoto) await _media.borrarFoto(entrada.foto!);
     } on DatabaseException catch (e) {
       throw AppException('No se pudo eliminar la entrada.', e);
@@ -131,7 +121,6 @@ class DiarioRepositorySqlite implements DiarioRepository {
         if (incluirErrores) EstadoSync.error.name,
       ];
       final marcadores = List.filled(estados.length, '?').join(', ');
-      // RN04: sólo las entradas con "Compartir" activo.
       final filas = await db.query(
         _entradas,
         where: 'compartida = 1 AND estado_sync IN ($marcadores)',
@@ -159,7 +148,6 @@ class DiarioRepositorySqlite implements DiarioRepository {
         'estado_sync': estado.name,
         'intentos_sync': intentos,
       };
-      // Si no llega un id remoto se conserva el que ya tenía.
       if (remoteId != null) valores['remote_id'] = remoteId;
       await db.update(_entradas, valores, where: 'id = ?', whereArgs: [id]);
     } on DatabaseException catch (e) {
@@ -205,8 +193,6 @@ class DiarioRepositorySqlite implements DiarioRepository {
     }
   }
 
-  /// Lee las etiquetas con un JOIN y las agrupa por id de entrada. Si llega
-  /// [entradaId] sólo trae las de esa entrada.
   Future<Map<int, List<Etiqueta>>> _etiquetasPorEntrada(
     DatabaseExecutor db, {
     int? entradaId,

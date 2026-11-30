@@ -1,18 +1,10 @@
+// Abre la base SQLite de la app una sola vez y crea o migra su esquema (versión 1 a 2).
+
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
-/// Fuente de datos local: abre (una sola vez) la base SQLite de la app.
-///
-/// Responsabilidad única: crear o migrar el esquema y entregar la conexión.
-///
-/// Versiones del esquema:
-/// - 1 (Parcial 2): sólo la tabla `entradas`.
-/// - 2 (Proyecto Final): álbumes, etiquetas y columnas para compartir.
-///   La migración de 1 a 2 conserva las entradas que ya existen (RNF10).
 class DiarioDatabase {
-  /// [fabrica] y [ruta] sólo se cambian en las pruebas (SQLite en la Mac con
-  /// sqflite_common_ffi); en la app se usa la base normal del teléfono.
   DiarioDatabase({this.fabrica, this.ruta});
 
   static const nombreArchivo = 'huellas.db';
@@ -43,13 +35,10 @@ class DiarioDatabase {
     );
   }
 
-  /// SQLite trae las llaves foráneas apagadas: se encienden en cada conexión
-  /// para que funcionen ON DELETE CASCADE y ON DELETE SET NULL.
   Future<void> _configurar(Database db) async {
     await db.execute('PRAGMA foreign_keys = ON');
   }
 
-  /// Instalación nueva: se crea directamente el esquema de la versión 2.
   Future<void> _crear(Database db, int version) async {
     await _crearTablaAlbumes(db);
     await db.execute('''
@@ -79,22 +68,10 @@ class DiarioDatabase {
     await _crearTablasEtiquetas(db);
   }
 
-  /// Actualización de la app: se migra paso a paso desde la versión instalada.
   Future<void> _migrar(Database db, int versionAnterior, int versionNueva) async {
     if (versionAnterior < 2) await _migrarDe1a2(db);
   }
 
-  /// De la versión 1 a la 2 sin perder entradas (RNF10).
-  ///
-  /// ALTER TABLE ADD COLUMN agrega las columnas nuevas a la tabla existente:
-  /// las filas viejas reciben el valor por omisión (calificación 5, no
-  /// compartida, estado "local"). El uuid no puede tener un valor fijo porque
-  /// debe ser único, así que se genera uno por cada entrada existente.
-  ///
-  /// Diferencia con una instalación nueva: aquí uuid queda con DEFAULT ''
-  /// porque SQLite no deja agregar una columna NOT NULL sin valor por omisión.
-  /// Ese '' nunca se queda guardado: justo después cada fila recibe su UUID, y
-  /// DiarioRepositorySqlite.guardar rechaza una entrada sin uuid.
   Future<void> _migrarDe1a2(Database db) async {
     await _crearTablaAlbumes(db);
 
@@ -102,9 +79,6 @@ class DiarioDatabase {
       "uuid TEXT NOT NULL DEFAULT ''",
       'calificacion INTEGER NOT NULL DEFAULT 5',
       'compartida INTEGER NOT NULL DEFAULT 0',
-      // SQLite permite agregar una llave foránea con ALTER TABLE si su valor
-      // por omisión es NULL. Además AlbumRepository pone album_id = NULL antes
-      // de borrar un álbum, así RN11 se cumple en cualquier caso.
       'album_id INTEGER REFERENCES $tablaAlbumes(id) ON DELETE SET NULL',
       "estado_sync TEXT NOT NULL DEFAULT 'local'",
       'remote_id INTEGER',
@@ -114,7 +88,6 @@ class DiarioDatabase {
       await db.execute('ALTER TABLE $tablaEntradas ADD COLUMN $columna');
     }
 
-    // Un UUID v4 distinto para cada entrada que ya existía.
     final filas = await db.query(tablaEntradas, columns: ['id']);
     final lote = db.batch();
     for (final fila in filas) {
@@ -123,7 +96,6 @@ class DiarioDatabase {
     }
     await lote.commit(noResult: true);
 
-    // El índice único se crea al final, cuando todos los uuid ya son distintos.
     await _crearIndicesV2(db);
     await _crearTablasEtiquetas(db);
   }
@@ -151,8 +123,6 @@ class DiarioDatabase {
         nombre  TEXT    NOT NULL UNIQUE COLLATE NOCASE
       )
     ''');
-    // Tabla de relación muchos a muchos. Si se borra una entrada o una
-    // etiqueta, sus filas aquí se borran solas (ON DELETE CASCADE).
     await db.execute('''
       CREATE TABLE $tablaEntradaEtiquetas (
         entrada_id   INTEGER NOT NULL REFERENCES $tablaEntradas(id) ON DELETE CASCADE,

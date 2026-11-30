@@ -1,3 +1,4 @@
+// Pruebas de regresión de los hallazgos de la revisión de capturas del simulador (docs/capturas_v2).
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,16 +16,11 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'helpers/dobles.dart';
 
-/// Pruebas que salieron de la revisión de las capturas del recorrido en el
-/// simulador (docs/capturas_v2). Cada una cubre un hallazgo ya corregido.
-
 const _sinConexion =
     ServidorException('No hay conexión con el servidor. Revisa tu Wi-Fi y la URL en Ajustes.');
 
-/// Tamaño de la pantalla del iPhone 17 Pro en puntos.
 const _iPhone = Size(402, 874);
 
-/// App mínima como la real: AppScope, textos en español y rutas con nombre.
 Widget _app(Dependencias deps, {Widget? home, String? rutaInicial}) => AppScope(
       dependencias: deps,
       child: MaterialApp(
@@ -53,7 +49,6 @@ void main() {
         (t) async {
       await _pantallaDeIPhone(t);
       final diario = DiarioEnMemoria();
-      // Texto largo para que se pueda desplazar hasta contraer la barra.
       final guardada = await diario.guardar(
           entradaDePrueba(titulo: 'Cenote Zací en Valladolid', foto: 'x.jpg')
               .copyWith(contenido: 'Nadamos en el cenote. ' * 80));
@@ -65,7 +60,7 @@ void main() {
 
       Text titulo() => t.widget<Text>(find.descendant(
           of: find.byType(FlexibleSpaceBar), matching: find.text('Cenote Zací en Valladolid')));
-      expect(titulo().maxLines, 2); // Antes: 1, y se veía "Cenote Zací en Va…".
+      expect(titulo().maxLines, 2);
 
       await t.drag(find.byType(CustomScrollView), const Offset(0, -600));
       await t.pumpAndSettle();
@@ -86,13 +81,12 @@ void main() {
           rutaInicial: AppRoutes.lista));
       await t.pumpAndSettle();
 
-      // Antes: "Todos los án…" y "Todos los ál…" (no cabían).
       expect(find.text('Ánimo: todos'), findsOneWidget);
       expect(find.text('Álbum: todos'), findsOneWidget);
 
       await t.tap(find.text('Álbum: todos'));
       await t.pumpAndSettle();
-      expect(find.text('Todos'), findsWidgets); // La opción "sin filtro" del menú.
+      expect(find.text('Todos'), findsWidgets);
       await t.tap(find.text('Viaje a Valladolid').last);
       await t.pumpAndSettle();
 
@@ -111,7 +105,6 @@ void main() {
 
       final titulo = t.widget<Text>(find.text('Zona arqueológica de Ek Balam'));
       expect(titulo.maxLines, 2);
-      // La estrella comparte renglón con la fecha, no con el título.
       final renglonFecha = find.ancestor(
           of: find.textContaining('de nov ·'), matching: find.byType(Row));
       expect(find.descendant(of: renglonFecha.first, matching: find.byIcon(Icons.star_rounded)),
@@ -139,8 +132,6 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 300));
 
-      // Antes: "No se pudo enviar: No hay conexión con el servidor. Revisa tu
-      // Wi-Fi y la URL en Ajustes." más el botón "Ajustes" (4 renglones).
       expect(find.text('No se pudo enviar: sin conexión con el servidor'), findsOneWidget);
       expect(find.widgetWithText(SnackBarAction, 'Ajustes'), findsOneWidget);
     });
@@ -167,7 +158,6 @@ void main() {
         textoSalud(const SaludServidor(estado: 'ok', baseDeDatos: 'ok', version: '1.0')),
         'Servidor: en línea\nBase de datos: conectada\nVersión de la API: 1.0',
       );
-      // Si algo falla se muestra lo que respondió el servidor.
       expect(
         textoSalud(const SaludServidor(estado: 'ok', baseDeDatos: 'sin tablas', version: '1.0')),
         contains('Base de datos: sin tablas'),
@@ -216,8 +206,8 @@ void main() {
       await t.tap(find.text('Nuevo álbum…').last);
       await t.pumpAndSettle();
 
-      expect(find.text('Nuevo álbum'), findsOneWidget); // El diálogo está abierto.
-      expect(selector().value, isNull); // Antes: -1 ("+ Nuevo álbum…" detrás del diálogo).
+      expect(find.text('Nuevo álbum'), findsOneWidget);
+      expect(selector().value, isNull);
 
       await t.tap(find.text('Cancelar'));
       await t.pumpAndSettle();
@@ -239,7 +229,6 @@ void main() {
       await t.enterText(find.widgetWithText(TextFormField, 'Título del día'), 'Cenote Zací');
       await t.pumpAndSettle();
 
-      // Antes el aviso seguía ahí hasta volver a tocar Guardar.
       expect(find.text('Ponle un título'), findsNothing);
       expect(find.text('Escribe o dicta algo'), findsOneWidget);
     });
@@ -247,9 +236,6 @@ void main() {
 
   testWidgets('formulario: una etiqueta agregada tras otro cambio no deja el aviso pegado',
       (t) async {
-    // Antes: reset() regresaba el campo al texto que tenía cuando el
-    // formulario se reconstruyó (aquí, al elegir el ánimo) y al guardar salía
-    // otra vez "Toca + para agregar…" aunque la etiqueta ya estaba agregada.
     await t.binding.setSurfaceSize(const Size(800, 2200));
     addTearDown(() => t.binding.setSurfaceSize(null));
     final etiquetas = EtiquetasEnMemoria();
@@ -261,7 +247,7 @@ void main() {
     await t.enterText(find.widgetWithText(TextFormField, 'Título del día'), 'Laguna');
     await t.enterText(find.widgetWithText(TextFormField, '¿Qué pasó hoy?'), 'Siete colores.');
     await t.enterText(find.widgetWithText(TextFormField, 'Agregar etiqueta'), 'viaje');
-    await t.tap(find.text('😄 Feliz')); // El formulario se reconstruye.
+    await t.tap(find.text('😄 Feliz'));
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Agregar etiqueta'));
     await t.pumpAndSettle();
@@ -290,14 +276,12 @@ void main() {
       final iPhone = delegadoCuadriculaHuellas(378, TextScaler.noScaling)
           as SliverGridDelegateWithFixedCrossAxisCount;
       expect(iPhone.crossAxisCount, 2);
-      // Celda de 183 px: foto de 137 px de alto (4:3) más el texto.
       expect(iPhone.mainAxisExtent, greaterThan(183 * 3 / 4 + 80));
 
       final iPad = delegadoCuadriculaHuellas(1000, TextScaler.noScaling)
           as SliverGridDelegateWithFixedCrossAxisCount;
       expect(iPad.crossAxisCount, 5);
 
-      // Con letra más grande la celda crece (el texto no se corta).
       final letraGrande = delegadoCuadriculaHuellas(378, const TextScaler.linear(1.5))
           as SliverGridDelegateWithFixedCrossAxisCount;
       expect(letraGrande.mainAxisExtent, greaterThan(iPhone.mainAxisExtent!));

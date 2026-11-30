@@ -1,3 +1,5 @@
+// Mapa con todas las entradas del diario que tienen ubicación.
+
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -9,7 +11,6 @@ import '../widgets/app_drawer.dart';
 import '../widgets/mapa_ubicacion.dart';
 import '../widgets/vistas_estado.dart';
 
-/// Todas las entradas con ubicación en un solo mapa.
 class MapaEntradasScreen extends StatefulWidget {
   const MapaEntradasScreen({super.key});
 
@@ -26,9 +27,6 @@ class _MapaEntradasScreenState extends State<MapaEntradasScreen> {
     _carga ??= AppScope.of(context).diario.obtenerTodas();
   }
 
-  /// Botón "Reintentar". La consulta se asigna en un bloque con llaves
-  /// (setState no debe devolver un Future) y se espera aquí para que un error
-  /// no quede como Future sin manejar: el FutureBuilder lo muestra.
   Future<void> _recargar() async {
     final carga = AppScope.of(context).diario.obtenerTodas();
     setState(() {
@@ -37,7 +35,6 @@ class _MapaEntradasScreenState extends State<MapaEntradasScreen> {
     try {
       await carga;
     } catch (_) {
-      // No se hace nada aquí: el FutureBuilder muestra el error.
     }
   }
 
@@ -68,7 +65,6 @@ class _MapaEntradasScreenState extends State<MapaEntradasScreen> {
           }
           return Stack(children: [
             MapaUbicacion(
-              // Deja libre la parte de arriba, donde va el resumen.
               margenes: const EdgeInsets.fromLTRB(40, 120, 40, 48),
               puntos: [
                 for (final e in conLugar)
@@ -92,7 +88,6 @@ class _MapaEntradasScreenState extends State<MapaEntradasScreen> {
   }
 }
 
-/// Tarjeta sobre el mapa: cuántos recuerdos hay y qué se puede hacer.
 class ResumenMapa extends StatelessWidget {
   const ResumenMapa({super.key, required this.recuerdos});
 

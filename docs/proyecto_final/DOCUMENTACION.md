@@ -371,7 +371,7 @@ Si los datos no cumplen las reglas, responde **422** con un mensaje que junta to
 
 ### 5.3 Base de datos del servidor (schema.sql)
 
-`backend/sql/schema.sql` es el script que crea la base desde cero (RNF08). Primero borra las tablas y después las vuelve a crear, así que se puede ejecutar las veces que haga falta (se pierden los datos). Usa `GENERATED ALWAYS AS IDENTITY` para los id y deja comentarios en cada tabla y en cada columna, salvo los id. Se ven en pgAdmin o con `\d+`.
+`backend/sql/schema.sql` es el script que crea la base desde cero (RNF08). Primero borra las tablas y después las vuelve a crear, así que se puede ejecutar las veces que haga falta (se pierden los datos). Usa `GENERATED ALWAYS AS IDENTITY` para los id y guarda en la base una descripción de cada tabla y de cada columna, salvo los id (`COMMENT ON`). Se ven en pgAdmin o con `\d+`.
 
 | Tabla | Columnas | Llaves, índices y reglas |
 |---|---|---|
@@ -773,7 +773,7 @@ La rúbrica reparte 100 puntos en seis criterios; la documentación y los videos
 | Funcionalidad con dos gadgets | 12.5 | Cámara y galería (media_service.dart; «Tomar foto» o «Elegir de la galería», Figura 13) y GPS con indicador de progreso y límite de 15 s (location_service.dart, Figuras 19 y 21). El video 1 muestra la cámara y el GPS en el iPhone 13 real (escena 13). Además, micrófono para dictar (Figura 14) y Face ID (Figura 6). En esas capturas la galería, el dictado y Face ID son dobles de prueba (sección 9.2) |
 | Integración con servicios web | 12.5 | Servicio web propio con 8 rutas (sección 5): registro (POST /huellas y la foto), consulta (GET /huellas en Explorar, Figuras 31 a 34) y borrado (DELETE /huellas/{id}); base de datos PostgreSQL creada por backend/sql/schema.sql; tiempo de espera de 10 s, reintentos y estado de error (Figuras 35 a 39); errores en español (sección 6) |
 | Almacenamiento interno | 12.5 | SQLite versión 2 con albumes, entradas, etiquetas y la tabla de relación, con migración desde el Parcial 2; archivos planos CSV, JSON y sync_log.txt; SharedPreferences para los ajustes (sección 4; Figuras 40 a 43) |
-| Documentación | 25 | Este documento: requisitos y reglas de negocio con dónde se cumplen (sección 2), arquitectura (sección 3), almacenamiento, servicios web, manejo de errores, guía de usuario con 42 capturas (sección 7), instalación, pruebas y 5 diagramas (sección 13) |
+| Documentación | 25 | Este documento: requisitos y reglas de negocio con dónde se cumplen (sección 2), arquitectura (sección 3), almacenamiento, servicios web, manejo de errores, guía de usuario con 42 capturas (sección 7), instalación, pruebas, 5 diagramas (sección 13) y notas de implementación del código (sección 14) |
 | Videos | 25 | Tres videos narrados, uno por integrante: funcionamiento de la app, código del almacenamiento local y código de los servicios web y la base de datos. Los nombres de archivo y el guion están en la sección 11 |
 
 ## 11. Entregables
@@ -784,6 +784,7 @@ La rúbrica reparte 100 puntos en seis criterios; la documentación y los videos
 | Código de la app (.dart) | lib/ (50 archivos). Las pruebas están en test/ e integration_test/ |
 | Artefactos del servicio web | backend/: app/ (código), scripts/sembrar.py, tests/, requirements.txt, run.sh y README.md |
 | Script de la base de datos | backend/sql/schema.sql |
+| Notas del código | Cada archivo lleva una línea de comentario que dice para qué sirve; el detalle está en la sección 14 y el código comentado, en el commit 3c4f873 |
 | Videos | Tres videos narrados, uno por integrante, que se entregan como archivos aparte: Huellas2_Video1_Funcionamiento.mp4 (funcionamiento de la app), Huellas2_Video2_Almacenamiento_local.mp4 (código del almacenamiento local) y Huellas2_Video3_Servicios_web_y_BD.mp4 (código del servicio web y la base de datos). La grabación sin voz del recorrido automático en el simulador (entrega/videos/recorrido_simulador.mp4) se entrega junto con ellos, porque la carpeta entrega/ no está en git |
 | Guion de los videos | docs/proyecto_final/GUION_VIDEOS.md y su PDF, Huellas2_Guion_Videos.pdf |
 | Requisitos y diagramas | docs/proyecto_final/: REQUISITOS.md y su PDF, y los diagramas en .dot (fuente de Graphviz) y .png |
@@ -804,3 +805,155 @@ La rúbrica reparte 100 puntos en seis criterios; la documentación y los videos
 ![Figura 3. Flujo de «Compartir una huella», con reintentos y bitácora.](secuencia_compartir.png)
 ![Figura 4. Diagrama de clases de la app: pantallas, Dependencias y AppScope, interfaces con sus implementaciones y modelos del dominio.](clases_app.png)
 ![Figura 5. Capas del servicio web: routers, servicios y modelos.](backend_capas.png)
+
+## 14. Apéndice: notas de implementación del código
+
+El código se entrega con una sola línea de comentario por archivo, que dice para qué sirve. Las explicaciones que antes iban en los comentarios se reunieron en este apéndice: por qué se hizo algo de cierta forma, en qué archivo se aplica cada regla de negocio, qué casos borde se cuidaron y qué revisa cada prueba. No se repite lo que ya explican las secciones 3 a 6. La versión del código con todos sus comentarios sigue en el historial del repositorio, en el commit 3c4f873.
+
+### 14.1 App: núcleo y dominio (lib/core y lib/domain)
+
+#### main.dart, app_routes.dart y app_exception.dart
+
+- `main.dart` pone en español de México los textos de Material (calendario, menús y botones) y registra `AppRoutes.observador`, que avisa a una pantalla cuando se vuelve a ver. Sólo cuenta pantallas completas (`PageRoute`), no diálogos ni menús; Mis entradas lo usa para recargar al regresar.
+- `irDesdeDrawer` abre las seis pantallas del menú sin apilarlas: la pila queda siempre como [lista] o [lista, otra], y si se elige la pantalla actual sólo se cierra el menú. Esas pantallas entran con un desvanecimiento; Nueva entrada sube desde abajo, como un formulario modal de iOS.
+- `ServidorException.sinRespuesta` (no hubo código HTTP: sin red, URL equivocada o tiempo agotado) indica que conviene dejar la entrada pendiente y reintentar. `rechazoDefinitivo` (409 o 422) la pasa a «error» sin esperar 3 intentos (RN06), porque reenviar lo mismo no serviría.
+
+#### reglas_negocio.dart
+
+- Son funciones puras: no tocan la base ni la red, así que se prueban sin nada más. Cada `validar...` devuelve `null` si el valor es válido o un mensaje en español, y por eso sirve directamente como `validator:` de un `TextFormField`.
+- Las constantes de las reglas están juntas al inicio. El máximo de 40 caracteres para el nombre de un álbum no es una regla del documento de requisitos: sólo evita textos enormes en la interfaz.
+- RN01 cuenta los caracteres con `runes` (caracteres Unicode) y no con `length` (unidades UTF-16): así un emoji cuenta como 1, igual que en el servidor, que está en Python. Los espacios de los extremos no cuentan.
+- RN03 compara sólo el día, no la hora, y el parámetro `hoy` permite fijar la fecha en las pruebas. El patrón del alias (RN09) es el mismo del servidor. `normalizarNombre` (sin espacios en los extremos y en minúsculas) es la única forma de comparar nombres de etiquetas y de álbumes.
+
+#### Modelos y contratos de los repositorios
+
+- `EntradaDiario` es inmutable y no depende de Flutter ni de SQLite. Sus etiquetas no son una columna de `entradas`: vienen de `entrada_etiquetas` y las llena el repositorio, por eso `toMap` no las incluye. `fromMap` lanza `FormatException` si la fecha o el uuid no tienen el formato esperado.
+- En `copyWith`, un campo que se pasa como `null` conserva su valor. El ícono de cada `EstadoSync` está en la capa de presentación (`estado_sync_icono.dart`) porque el dominio no depende de Flutter. Dos `Etiqueta` son iguales si tienen el mismo id y nombre: así el formulario marca los chips elegidos.
+- `HuellaCompartida` es el objeto `HuellaSalida` del servidor. `fromJson` convierte un campo que falta o que tiene otro tipo en `FormatException`, y la fecha pasa por `toLocal()`: si llega con zona se muestra en la hora del teléfono y, si llega sin zona, ya es hora local.
+- En los contratos, `guardar` conserva las etiquetas que ya tenía la entrada si `etiquetaIds` llega en null; `eliminar` sólo borra del teléfono (del servidor se encarga `SyncService.eliminarDelServidor`, RN07), y `dejarDeCompartir(uuid)` deja privada la entrada cuando el usuario borra su huella desde Explorar.
+
+### 14.2 App: datos (lib/data)
+
+#### diario_database.dart
+
+- Abre la base una sola vez. `fabrica` y `ruta` sólo se cambian en las pruebas, que usan SQLite en la Mac con `sqflite_common_ffi`. Una instalación nueva crea directamente el esquema de la versión 2; una actualización migra paso a paso desde la versión instalada.
+- En la migración, `uuid` se agrega con `DEFAULT ''` porque SQLite no deja agregar una columna `NOT NULL` sin valor por omisión. Ese `''` nunca se queda guardado: justo después cada fila recibe su UUID, y `DiarioRepositorySqlite.guardar` rechaza una entrada sin uuid.
+- SQLite permite agregar una llave foránea con `ALTER TABLE` sólo si su valor por omisión es NULL, como el de `album_id`. Además, `AlbumRepositorySqlite` pone `album_id` en NULL antes de borrar un álbum, así RN11 se cumple igual en una base migrada que en una nueva.
+
+#### Repositorios SQLite
+
+- `obtenerTodas` arma el `WHERE` sólo con los filtros que llegan, y las etiquetas de todas las entradas se leen con un solo JOIN. Los resúmenes de álbumes usan `LEFT JOIN` para que también salgan los álbumes vacíos.
+- `guardar` rechaza una entrada sin uuid (RN13) y más de 5 etiquetas sin contar ids repetidos (RN10). Si una etiqueta no existe, falla la llave foránea y la transacción no guarda nada. `eliminar` borra primero el registro y después la foto, que vive fuera de la base.
+- Los nombres de álbumes y de etiquetas se comparan en Dart y no con `COLLATE NOCASE`, porque SQLite no iguala las letras con acento («Á» y «á», «Ñ» y «ñ»).
+
+### 14.3 App: servicios (lib/services)
+
+#### sync_service.dart
+
+- `compartir` vuelve a leer la entrada de la base antes de enviarla, para usar el contador de intentos y el valor de «Compartir» más recientes. Si el usuario la borró mientras se enviaban otras (por ejemplo, durante «Reintentar envíos»), ya no se publica.
+- Ni eso ni la falta de alias cuentan como intento fallido. Un error inesperado (que no es `AppException`) sí cuenta, queda en la bitácora y llega a la pantalla como `AppException`. Si ni siquiera se puede guardar el estado del fallo, la entrada queda como estaba y se reintentará.
+- Un 409 al registrar significa que la huella ya llegó con otro alias. La foto se sube sólo si la entrada tiene una y el servidor todavía no, por ejemplo porque el envío anterior se cortó; la copia temporal se borra después y, si no se puede, iOS la limpia.
+- `eliminarDelServidor` vuelve a leer la entrada porque el envío pudo terminar con el detalle abierto. Si nunca llegó al servidor no hay nada que borrar, un 404 cuenta como borrada y un 403 indica que se compartió con otro alias; no lanza excepciones. Escribir en la bitácora nunca interrumpe un envío ni un borrado.
+
+#### api_service.dart
+
+- `salud` acepta una URL para probar una dirección antes de guardarla. La fecha se envía en ISO 8601 con la hora local del teléfono, sin zona, como pide el contrato.
+- Cada error tiene su mensaje: `TimeoutException` (más de 10 s); `SocketException`, `ClientException` y cualquier otro `IOException` (sin conexión); `TlsException` (https:// contra el servidor de la Mac, que sólo habla HTTP); `FileSystemException` (no se pudo leer la foto), y un JSON con otra forma, en lugar de un `TypeError`.
+- La respuesta se decodifica como UTF-8 a mano, para que los acentos salgan bien aunque el encabezado no traiga `charset`. Si un error no es JSON (por ejemplo, la página de error de otro servidor), se muestra un mensaje genérico con el código.
+
+#### media_service.dart y los demás servicios
+
+- La imagen de `image_picker` vive en una carpeta temporal; por eso se copia a Documentos. `reducirFotoParaServidor` es una función pura (sin plugins) para correrla en un `Isolate` y probarla en la Mac: aplica la etiqueta de orientación (el iPhone guarda algunas fotos «acostadas»), sólo reduce, quita el EXIF y codifica en JPEG con calidad 85; si pasa de 2 MB, baja la calidad de 15 en 15 hasta 25.
+- Si el GPS agota los 15 s no se usa la última posición conocida, porque puede ser de otro lugar; ante otro error del GPS sí, si la hay. «Abrir en Google Maps» usa la app si está instalada y, si no, Safari. El dictado prefiere español de México, después cualquier español y al final el idioma del sistema.
+- Face ID usa `biometricOnly: false` para aceptar el código del iPhone como respaldo. La bitácora junta en un espacio los saltos de línea del título, que romperían el formato de una línea, y la exportación arma el contenido con funciones puras que se prueban sin escribir archivos.
+
+### 14.4 App: presentación (lib/presentation)
+
+#### Patrón común de las pantallas
+
+- Para recargar, la consulta se asigna dentro de un bloque con llaves (`setState` no debe devolver un `Future`) y se espera ahí mismo: así un error nunca queda como un Future sin manejar, el `FutureBuilder` lo muestra y el `RefreshIndicator` gira hasta que termina. Mientras tanto se siguen viendo los datos anteriores, sin parpadeo.
+- Las vistas vacías van dentro de un `ListView` con `AlwaysScrollableScrollPhysics`, para poder deslizar y recargar aunque no haya nada. Álbumes y el detalle de un álbum recargan al regresar, por si se borró una entrada.
+
+#### lista_entradas_screen.dart
+
+- Además de mostrar el diario, envía las entradas compartidas: la recién guardada, las pendientes en silencio (al abrir, después del primer cuadro para poder mostrar avisos, y al volver de segundo plano) y todas con «Reintentar envíos».
+- Sólo cuenta como segundo plano el estado `paused`: los diálogos del sistema, como Face ID o los permisos, sólo pasan la app a `inactive`. Un contador de envíos en curso cambia el botón por un indicador y evita lanzar otro reenvío sobre las mismas entradas; se descuenta en un `finally`.
+- Los filtros se aplican en la consulta SQL. La pantalla guarda los últimos álbumes que se leyeron bien, para que la barra no se quede sin opciones si una recarga falla; si el álbum filtrado se borró, se quita el filtro.
+
+#### nueva_entrada_screen.dart y los campos del formulario
+
+- Usa `SingleChildScrollView` y no `ListView` para que todos los campos existan aunque no se vean: así el `Form` valida también los que quedaron fuera de la pantalla. Después del primer intento fallido, el título y el texto se revisan mientras se escriben.
+- Las etiquetas nuevas no se crean en SQLite hasta que se guarda la entrada, así no quedan sueltas si el usuario cancela. Si queda texto sin agregar, el campo avisa en lugar de perderlo. Se vacía con `clear()` y no con `reset()`, que regresaba al texto de la última reconstrucción del formulario y hacía reaparecer el aviso.
+- El selector de álbum usa el valor -1 para «Nuevo álbum…» y, mientras el diálogo está abierto, sigue mostrando el álbum anterior. La fecha guarda el día elegido con la hora actual; el calendario sale en español sólo si están cargadas las traducciones de Material, porque si no, pedir `es_MX` haría fallar el diálogo.
+- La calificación acepta sólo dígitos (dos como máximo) y, con el campo vacío, - y + parten de 5. El teclado numérico de iOS no tiene «Listo», así que se cierra al tocar fuera. Al activar «Compartir» se revisa si hay alias para avisar desde ese momento, sin impedir guardar.
+
+#### Detalle, Explorar y Ajustes
+
+- El detalle decide si también borra del servidor con `compartida` y no con el id remoto, porque el envío pudo terminar con la pantalla abierta. Con foto, el título va en blanco sobre un degradado, para que se lea sobre cualquier foto y al contraerse la barra.
+- Explorar pide la página siguiente cuando faltan menos de 600 px para el final; si la última falló, espera a que el usuario toque «Reintentar». Si alguien comparte mientras tanto, una huella podría llegar repetida: se omiten las que ya están. Las columnas miden como máximo 220 px (2 en el iPhone), y cada celda mide la foto en 4:3 más el texto, que crece si se agranda la letra.
+- Al borrar una huella propia desde Explorar, un 404 cuenta como borrada; el intento se anota en la bitácora y, si la huella también está en el diario (mismo uuid), la entrada se marca como privada. Si alguno de esos dos pasos falla, el borrado sigue.
+- «Guardar y registrar» guarda la URL y el alias, registra el alias y envía las pendientes; si el registro falla, lo guardado se queda y el alias se registra al compartir la siguiente huella. Antes de cambiar el alias con huellas ya compartidas pide confirmar: ésas se quedan con el alias anterior y sólo él puede borrarlas (RN08).
+- «Probar conexión» usa la URL escrita aunque no esté guardada. Si falla con 127.0.0.1 o localhost, agrega que en el iPhone esa dirección es el propio teléfono. La versión que muestra es la de la API (1.0), no la de la app (2.0).
+
+#### Otras pantallas y widgets
+
+- La pantalla de bloqueo se reemplaza por la lista (`pushReplacementNamed`), así «atrás» no regresa a ella. Para desactivar el bloqueo en Ajustes se pide verificar la identidad primero.
+- Las fotos de la lista y del álbum llevan el mismo `Hero` que el detalle, para que la foto «vuele» a esa pantalla. El mapa es de OpenStreetMap, sin clave de API; con varios puntos la cámara se ajusta para que se vean todos y sin puntos se centra en Mérida.
+
+### 14.5 Pruebas de la app (test/ e integration_test/)
+
+#### Dobles de prueba y pruebas unitarias
+
+- `ApiFalsa` responde como el servidor o falla a propósito (`fallarCon` en todas las llamadas, `fallarRegistroUnaVez` en el siguiente registro). `ApiQueRevienta` lanza un error que no es `AppException`, como el de escribir https:// contra un servidor HTTP, para revisar que la app no se atore. Los repositorios en memoria se comportan como los de SQLite.
+- `reglas_negocio_test.dart`: un título de 2 emojis mide 4 en UTF-16 pero son 2 caracteres, y la app lo rechaza igual que el servidor; 60 emojis caben y 61 no.
+- Las pruebas de migración parten del esquema exacto de la versión 1. Revisan fila por fila que no cambie ningún dato, que la llave foránea agregada con `ALTER TABLE` funcione, que la base se migre una sola vez aunque la lista y el reenvío automático la pidan al mismo tiempo, y que un fallo provocado al final deshaga toda la migración.
+- `sync_service_test.dart`: manda la base aunque el objeto diga «compartida»; 409 y 422 dejan la entrada en «error» con 1 intento; el reenvío automático no toca las entradas en «error» y el botón sí; si el detalle se abrió antes de que terminara el envío, el DELETE sí se manda.
+- `revision_ui_test.dart` y `revision_capturas_test.dart` reproducen, cada prueba, un hallazgo ya corregido de las revisiones: por ejemplo, los filtros cortados («Todos los án…»), el -1 que se veía detrás del diálogo de álbum o el aviso de etiqueta que reaparecía.
+
+#### integracion_backend_test.dart
+
+- No corre con `flutter test` normal: necesita la etiqueta `backend` y la URL del servidor (sección 8.5). Borra del servidor las huellas que crea. Quita el `HttpOverrides` del binding de pruebas, que responde 400 a toda petición para que ninguna prueba use la red por accidente.
+- Genera una foto de 4000 x 3000 de más de 2 MB, que el servidor rechazaría (413) si la app no la redujera, y revisa que la copia reducida se borre y que la original quede intacta. Simula un corte justo después de `POST /huellas` y revisa que el reenvío no duplique la huella ni pierda la foto. Para el tiempo agotado usa un servidor que acepta la conexión y nunca responde.
+
+#### Recorrido y video 1
+
+- Los dobles dan tiempo a ver cada paso: en el recorrido, Face ID deja pasar después de unos 3.5 s, y el GPS hace una pausa antes de pedir la posición. Se dibujan todos los cuadros (`fullyLive`) para que el video muestre las animaciones completas.
+- Las capturas viajan al driver todas juntas al final. El simulador las entrega en PNG de 16 bits por canal y la respuesta era tan grande que se cortaba la conexión, así que cada una se vuelve a guardar como PNG de 8 bits en otro `Isolate`.
+- `video1_test.dart` imprime el inicio y el fin de cada escena con la hora de la Mac en microsegundos para cortar el video. El orquestador apaga y prende el servidor de verdad en las escenas 9 a 11, y la prueba espera a que `/salud` lo confirme. Las fotos de demostración son ilustraciones de Yucatán dibujadas con Pillow (`generar_demo_fotos.py`), no fotos de terceros.
+
+### 14.6 Servicio web (backend/app)
+
+#### config.py, database.py y errores.py
+
+- Cualquier valor de la configuración se cambia con una variable de entorno o con `backend/.env`, que no se sube a git. `pool_pre_ping` revisa que la conexión siga viva, así la primera petición no falla si PostgreSQL se reinició. Los límites de 3 s y 5 s existen porque la app espera 10 s (RNF04) y debe recibir un 503 con mensaje, no quedarse colgada.
+- Los servicios no saben de HTTP: lanzan excepciones de negocio y cada una trae su código. `ErrorDeRegla` es un `ValueError` para que Pydantic lo convierta en 422, y una clase propia distingue estos mensajes de los `ValueError` en inglés de FastAPI o Pydantic.
+- El código nunca lanza `HTTPException`. Los errores que FastAPI genera por su cuenta (ruta inexistente, método no permitido, multipart mal formado) vienen en inglés y se reemplazan según el código; el 405 conserva el encabezado `Allow`.
+- Redes de seguridad: un choque de integridad responde 409; un dato que PostgreSQL no admite (un número que no cabe en INTEGER) responde 422, porque es culpa de la petición; una consulta cancelada a los 5 s responde 503. La traza completa queda en la consola del servidor y al cliente sólo le llega el mensaje.
+
+#### schemas.py
+
+- Los textos se recortan antes de validarlos (`str_strip_whitespace`), así «  ab  » no cuenta como un título de 6 caracteres. Se rechaza el carácter NUL, que PostgreSQL no puede guardar (antes provocaba un 503).
+- La fecha debe llegar como texto ISO 8601, no como número de segundos desde 1970; si trae zona horaria se pasa a la hora local del servidor, porque la columna es `TIMESTAMP` sin zona.
+- Los ids se validan hasta 2 147 483 647, el máximo de INTEGER, para responder 422 en español y no un error de la base. `usuario_id` es estricto porque, en modo laxo, `true` valdría 1 y la huella quedaría a nombre del usuario 1. En `GET /huellas`, `?animo=` vacío significa «sin filtro».
+
+#### servicios/ y routers/
+
+- No hay contraseñas: si el alias ya existe se devuelve el mismo registro, así quien reinstala la app recupera su id. Si dos registros del mismo alias, o dos envíos del mismo UUID, llegan juntos, el índice único rechaza el segundo y se resuelve como si el registro ya existiera (RN09 y RN13).
+- La lista trae el autor y la foto en una sola consulta (`joinedload`) y desempata por id para que la paginación no repita ni salte huellas. Al borrar se bloquea la fila, por si se está subiendo su foto, y el archivo se borra después del commit.
+- Fotos: se aceptan JPEG, MPO (un JPEG con varias imágenes que producen algunos iPhone) y PNG. El límite de 50 megapíxeles evita que un PNG de 2 MB declare 30 000 x 30 000 píxeles y ocupe gigas de memoria (413). La ruta lee como máximo 2 MB más 1 byte, lo justo para saber si se pasa. Si el EXIF viene dañado, la foto se guarda sin girar.
+- El guardado sigue un orden: archivo temporal con nombre único en la misma carpeta, commit y `os.replace` al nombre final, que es atómico. Si la base o el disco fallan, la foto anterior queda intacta y no quedan archivos sueltos. `GET /salud` usa `to_regclass` para detectar una base sin las tablas de `schema.sql`.
+- `models.py` no crea tablas: `create_all()` las crearía sin los CHECK ni el índice sobre `lower(alias)`, que sólo están en `schema.sql`. `test_esquema.py` revisa que las columnas de los modelos y las de la base coincidan.
+
+### 14.7 Scripts y pruebas del servidor (backend/)
+
+- `run.sh` busca la IP de Wi-Fi en `en0` y, si no, en `en1`, y acepta `--reload`, `PUERTO` y `HUELLAS_VENV`. `sembrar.py` pasa los datos por los mismos servicios que la API, así que cumplen las reglas; cada huella tiene un UUID fijo, por eso se puede correr varias veces sin duplicar, y sus imágenes miden más de 800 px para que se vea la reducción.
+- `conftest.py` sólo corre sobre una base cuyo nombre termina en `_test`, porque `schema.sql` borra las tablas. Un candado de PostgreSQL (advisory lock) hace que una segunda corrida de pytest espere a la primera en lugar de borrarle los datos. Cada prueba empieza con las tablas vacías y los ids desde 1.
+- Peticiones simultáneas: se simula que otra petición guardó el mismo UUID o alias justo después de la consulta, para que el INSERT choque con el UNIQUE, y también se lanzan varias peticiones en hilos que salen a la vez.
+- Fotos: se aceptan exactamente 2 MB pero no 2 MB más 3 bytes; 8000 x 8000 y 14 000 x 14 000 píxeles (pocos KB, cientos de MB al abrirlas) responden 413; un disco lleno a media escritura no deja ni la foto ni el temporal, y un archivo fuera de la carpeta de fotos nunca se sirve.
+- Fechas: 23 horas en el futuro todavía entra, y una prueba fija la zona horaria de Mérida (UTC-6) para que el resultado sea el mismo en cualquier máquina. La base caída se simula con un puerto donde no hay nadie; una tabla bloqueada más de 5 s responde 503 antes de los 10 s de la app.
+
+### 14.8 Base de datos (backend/sql/schema.sql)
+
+- Las tablas se borran en orden inverso a sus dependencias (fotos, huellas y usuarios) con `CASCADE`. `GENERATED ALWAYS AS IDENTITY` es la forma estándar de SQL para un id autoincremental, equivalente a `SERIAL`.
+- Un UNIQUE normal sobre `alias` distinguiría mayúsculas; por eso se usa un índice único sobre `lower(alias)` (RN09).
+- `NUMERIC(6,3)` admite de -999.999 a 999.999, y los CHECK limitan la latitud a ±90 y la longitud a ±180. El CHECK del título cuenta los caracteres sin los espacios de los extremos (`btrim`). El índice por fecha evita ordenar toda la tabla en cada consulta de Explorar.

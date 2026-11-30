@@ -1,4 +1,4 @@
-"""POST /huellas: registro, idempotencia (RN13) y reglas RN01, RN02, RN03 y RN05."""
+"""Pruebas de POST /huellas: registro, idempotencia (RN13) y reglas RN01, RN02, RN03 y RN05."""
 
 import os
 import threading
@@ -17,14 +17,10 @@ from app.servicios import huellas as servicio_huellas
 
 
 def errores_de(respuesta) -> dict[str, str]:
-    """{campo: mensaje} de una respuesta 422."""
     assert respuesta.status_code == 422, respuesta.text
     return {error["campo"]: error["mensaje"] for error in respuesta.json()["errores"]}
 
 
-# ----------------------------------------------------------------------------
-# Registro e idempotencia
-# ----------------------------------------------------------------------------
 def test_registra_huella_con_201(cliente: TestClient, usuario_id: int) -> None:
     datos = datos_huella(usuario_id)
 
@@ -92,7 +88,6 @@ def test_usuario_inexistente_devuelve_404(cliente: TestClient) -> None:
 
 
 def test_usuario_id_que_no_cabe_en_integer_devuelve_422(cliente: TestClient) -> None:
-    # Antes llegaba a PostgreSQL ("integer out of range") y respondía 503.
     respuesta = cliente.post("/huellas", json=datos_huella(2_147_483_648))
 
     assert errores_de(respuesta) == {"usuario_id": "debe ser menor o igual a 2147483647"}
@@ -100,23 +95,13 @@ def test_usuario_id_que_no_cabe_en_integer_devuelve_422(cliente: TestClient) -> 
 
 @pytest.mark.parametrize("valor", [True, "1"])
 def test_usuario_id_debe_ser_entero_de_verdad(cliente: TestClient, usuario_id: int, valor: object) -> None:
-    # true valdría 1 en modo laxo y la huella quedaría a nombre del usuario 1.
     respuesta = cliente.post("/huellas", json=datos_huella(valor))
 
     assert errores_de(respuesta) == {"usuario_id": "debe ser un número entero"}
 
 
-# ----------------------------------------------------------------------------
-# RN13 con peticiones simultáneas
-# ----------------------------------------------------------------------------
 @pytest.fixture
 def carrera_de_uuid(monkeypatch: pytest.MonkeyPatch) -> list:
-    """Simula que otra petición guardó el mismo UUID justo después de la consulta.
-
-    La primera búsqueda por UUID dice "no existe" aunque la fila ya está en la
-    base; así el INSERT choca con el UNIQUE, como pasa con dos envíos a la vez.
-    Devuelve la lista de búsquedas hechas, para comprobar que sí hubo choque.
-    """
     buscar_original = servicio_huellas.buscar_por_uuid
     llamadas: list = []
 
@@ -133,11 +118,11 @@ def test_rn13_reenvio_simultaneo_devuelve_200_y_no_409(
 ) -> None:
     datos = datos_huella(usuario_id)
     primera = cliente.post("/huellas", json=datos).json()
-    llamadas = request.getfixturevalue("carrera_de_uuid")  # a partir de aquí hay "carrera"
+    llamadas = request.getfixturevalue("carrera_de_uuid")
 
     respuesta = cliente.post("/huellas", json=datos)
 
-    assert len(llamadas) == 2  # sí pasó por el choque con el UNIQUE
+    assert len(llamadas) == 2
     assert respuesta.status_code == 200
     assert respuesta.json() == primera
     assert cliente.get("/huellas").json()["total"] == 1
@@ -166,7 +151,7 @@ def test_rn13_ocho_envios_a_la_vez_crean_una_sola_huella(cliente: TestClient, us
     codigos: list[int] = []
 
     def enviar() -> None:
-        barrera.wait()  # todos salen al mismo tiempo
+        barrera.wait()
         codigos.append(cliente.post("/huellas", json=datos).status_code)
 
     hilos = [threading.Thread(target=enviar) for _ in range(8)]
@@ -191,7 +176,6 @@ def test_faltan_campos_obligatorios(cliente: TestClient) -> None:
     errores = errores_de(respuesta)
     for campo in ("uuid_cliente", "usuario_id", "titulo", "contenido", "fecha", "animo", "calificacion"):
         assert errores[campo] == "es obligatorio"
-    # Latitud y longitud son opcionales.
     assert "latitud" not in errores
 
 
@@ -210,9 +194,6 @@ def test_json_mal_formado_devuelve_422(cliente: TestClient) -> None:
     assert respuesta.json()["detalle"] == "Datos no válidos: el cuerpo de la petición no es un JSON válido"
 
 
-# ----------------------------------------------------------------------------
-# RN01: título de 3 a 60 caracteres y texto no vacío
-# ----------------------------------------------------------------------------
 @pytest.mark.parametrize("titulo", ["abc", "a" * 60])
 def test_rn01_titulo_en_los_limites_es_valido(cliente: TestClient, usuario_id: int, titulo: str) -> None:
     respuesta = cliente.post("/huellas", json=datos_huella(usuario_id, titulo=titulo))
@@ -224,7 +205,7 @@ def test_rn01_titulo_en_los_limites_es_valido(cliente: TestClient, usuario_id: i
     ("titulo", "mensaje"),
     [
         ("ab", "debe tener al menos 3 caracteres"),
-        ("   ab   ", "debe tener al menos 3 caracteres"),  # los espacios no cuentan
+        ("   ab   ", "debe tener al menos 3 caracteres"),
         ("", "debe tener al menos 3 caracteres"),
         ("a" * 61, "debe tener como máximo 60 caracteres"),
     ],
@@ -255,15 +236,11 @@ def test_rn01_contenido_vacio_devuelve_422(cliente: TestClient, usuario_id: int,
 
 @pytest.mark.parametrize("campo", ["titulo", "contenido"])
 def test_texto_con_caracter_nulo_devuelve_422(cliente: TestClient, usuario_id: int, campo: str) -> None:
-    # PostgreSQL no guarda el carácter NUL; antes respondía 503.
     respuesta = cliente.post("/huellas", json=datos_huella(usuario_id, **{campo: "Hola\u0000mundo"}))
 
     assert errores_de(respuesta) == {campo: "no puede contener caracteres nulos"}
 
 
-# ----------------------------------------------------------------------------
-# RN02: calificación entera de 1 a 10
-# ----------------------------------------------------------------------------
 @pytest.mark.parametrize("calificacion", [1, 10])
 def test_rn02_calificacion_en_los_limites(cliente: TestClient, usuario_id: int, calificacion: int) -> None:
     respuesta = cliente.post("/huellas", json=datos_huella(usuario_id, calificacion=calificacion))
@@ -280,7 +257,6 @@ def test_rn02_calificacion_en_los_limites(cliente: TestClient, usuario_id: int, 
         (-3, "debe ser mayor o igual a 1"),
         (7.5, "debe ser un número entero"),
         ("siete", "debe ser un número entero"),
-        # RN02 pide un entero: no se aceptan true (valdría 1), "7" ni 7.0.
         (True, "debe ser un número entero"),
         ("7", "debe ser un número entero"),
         (7.0, "debe ser un número entero"),
@@ -294,9 +270,6 @@ def test_rn02_calificacion_invalida(
     assert errores_de(respuesta) == {"calificacion": mensaje}
 
 
-# ----------------------------------------------------------------------------
-# RN03: la fecha no puede ser posterior a hoy
-# ----------------------------------------------------------------------------
 def test_rn03_fecha_futura_devuelve_422(cliente: TestClient, usuario_id: int) -> None:
     pasado_manana = (datetime.now() + timedelta(days=2)).isoformat()
 
@@ -314,7 +287,6 @@ def test_rn03_tolera_unas_horas_por_zona_horaria(cliente: TestClient, usuario_id
 
 
 def test_rn03_23_horas_en_el_futuro_es_valida(cliente: TestClient, usuario_id: int) -> None:
-    # La tolerancia es de 1 día: 23 h todavía entra.
     fecha = (datetime.now() + timedelta(hours=23)).isoformat()
 
     respuesta = cliente.post("/huellas", json=datos_huella(usuario_id, fecha=fecha))
@@ -339,7 +311,6 @@ def test_rn03_fecha_futura_con_zona_se_rechaza(cliente: TestClient, usuario_id: 
 
 
 def test_rn03_fecha_como_numero_se_rechaza(cliente: TestClient, usuario_id: int) -> None:
-    # 1700000000 serían segundos desde 1970; el contrato pide texto ISO 8601.
     respuesta = cliente.post("/huellas", json=datos_huella(usuario_id, fecha=1700000000))
 
     assert errores_de(respuesta) == {"fecha": "debe ser una fecha y hora en formato ISO 8601"}
@@ -354,10 +325,6 @@ def test_rn03_acepta_fecha_local_sin_zona(cliente: TestClient, usuario_id: int) 
 
 @pytest.fixture
 def zona_merida() -> Iterator[None]:
-    """Fija la zona horaria del proceso en Mérida (UTC-6) y la restaura al terminar.
-
-    Así la prueba da lo mismo en esta Mac que en una máquina configurada en UTC.
-    """
     anterior = os.environ.get("TZ")
     os.environ["TZ"] = "America/Merida"
     time.tzset()
@@ -375,7 +342,7 @@ def test_rn03_acepta_fecha_con_zona_y_la_pasa_a_hora_local(
     respuesta = cliente.post("/huellas", json=datos_huella(usuario_id, fecha="2026-11-20T18:30:00+00:00"))
 
     assert respuesta.status_code == 201
-    assert respuesta.json()["fecha"] == "2026-11-20T12:30:00"  # 18:30 UTC = 12:30 en Mérida
+    assert respuesta.json()["fecha"] == "2026-11-20T12:30:00"
 
 
 def test_rn03_fecha_mal_escrita_devuelve_422(cliente: TestClient, usuario_id: int) -> None:
@@ -384,9 +351,6 @@ def test_rn03_fecha_mal_escrita_devuelve_422(cliente: TestClient, usuario_id: in
     assert errores_de(respuesta) == {"fecha": "debe ser una fecha y hora en formato ISO 8601"}
 
 
-# ----------------------------------------------------------------------------
-# RN05: latitud y longitud redondeadas a 3 decimales, y siempre juntas
-# ----------------------------------------------------------------------------
 def test_rn05_el_servidor_redondea_a_3_decimales(cliente: TestClient, usuario_id: int) -> None:
     datos = datos_huella(usuario_id, latitud=20.967123456, longitud=-89.623789)
 
@@ -441,9 +405,6 @@ def test_coordenadas_fuera_de_rango(
     assert errores_de(respuesta) == {campo: mensaje}
 
 
-# ----------------------------------------------------------------------------
-# Ánimo
-# ----------------------------------------------------------------------------
 @pytest.mark.parametrize("animo", ["feliz", "tranquilo", "neutral", "cansado", "triste"])
 def test_animos_validos(cliente: TestClient, usuario_id: int, animo: str) -> None:
     respuesta = cliente.post("/huellas", json=datos_huella(usuario_id, animo=animo))

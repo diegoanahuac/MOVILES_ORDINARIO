@@ -1,3 +1,5 @@
+// Detalle de un álbum (RF09): cuadrícula con las fotos de sus entradas; al tocar una se abre la entrada.
+
 import 'package:flutter/material.dart';
 
 import '../../core/dependencias.dart';
@@ -8,8 +10,6 @@ import '../../domain/models/entrada_diario.dart';
 import '../widgets/foto_entrada.dart';
 import '../widgets/vistas_estado.dart';
 
-/// Fotos de las entradas de un álbum en cuadrícula (RF09). Al tocar una foto
-/// se abre el detalle de su entrada.
 class AlbumDetalleScreen extends StatefulWidget {
   const AlbumDetalleScreen({super.key, required this.albumId});
 
@@ -19,7 +19,6 @@ class AlbumDetalleScreen extends StatefulWidget {
   State<AlbumDetalleScreen> createState() => _AlbumDetalleScreenState();
 }
 
-/// El álbum (con su cantidad de entradas) y sus entradas que tienen foto.
 class _DatosAlbum {
   const _DatosAlbum({required this.resumen, required this.conFoto});
 
@@ -45,9 +44,6 @@ class _AlbumDetalleScreenState extends State<AlbumDetalleScreen> {
     return _DatosAlbum(resumen: resumen, conFoto: conFoto);
   }
 
-  /// Vuelve a consultar el álbum. La consulta se asigna en un bloque con
-  /// llaves (setState no debe devolver un Future) y se espera aquí para que
-  /// un error no quede como Future sin manejar: el FutureBuilder lo muestra.
   Future<void> _recargar() async {
     final carga = _cargar();
     setState(() {
@@ -56,13 +52,11 @@ class _AlbumDetalleScreenState extends State<AlbumDetalleScreen> {
     try {
       await carga;
     } catch (_) {
-      // No se hace nada aquí: el FutureBuilder muestra el error.
     }
   }
 
   Future<void> _abrir(EntradaDiario e) async {
     await Navigator.pushNamed(context, AppRoutes.detalle, arguments: e.id);
-    // Se recarga por si la entrada se eliminó desde el detalle.
     if (mounted) _recargar();
   }
 
@@ -82,8 +76,6 @@ class _AlbumDetalleScreenState extends State<AlbumDetalleScreen> {
 
   Widget _cuerpo(AsyncSnapshot<_DatosAlbum> snap) {
     final cargando = snap.connectionState != ConnectionState.done;
-    // Al recargar se siguen mostrando los datos anteriores (sin parpadeo); si
-    // antes hubo un error, se ve el indicador de carga.
     if (cargando && !snap.hasData) return const Center(child: CircularProgressIndicator());
     if (snap.hasError && !cargando) {
       final error = snap.error;
@@ -133,7 +125,6 @@ class _AlbumDetalleScreenState extends State<AlbumDetalleScreen> {
     );
   }
 
-  /// Descripción del álbum (si tiene) y cuántas fotos y entradas hay.
   Widget _encabezado(_DatosAlbum datos) {
     final descripcion = datos.resumen.album.descripcion;
     final cantidad = datos.resumen.cantidad;
@@ -158,8 +149,6 @@ class _AlbumDetalleScreenState extends State<AlbumDetalleScreen> {
   }
 }
 
-/// Una foto de la cuadrícula. Lleva el mismo Hero que el detalle de la
-/// entrada, así la foto "vuela" a la pantalla de detalle.
 class _FotoDelAlbum extends StatelessWidget {
   const _FotoDelAlbum({required this.entrada, required this.alTocar});
 

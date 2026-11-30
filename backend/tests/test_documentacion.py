@@ -1,4 +1,4 @@
-"""RNF06: la API está documentada con OpenAPI (Swagger en /docs), en español."""
+"""Pruebas de RNF06: la API está documentada con OpenAPI (Swagger en /docs), en español."""
 
 from fastapi.testclient import TestClient
 
@@ -64,6 +64,4 @@ def test_no_quedan_textos_en_ingles_en_las_respuestas(cliente: TestClient) -> No
                 assert descripcion not in ("Successful Response", "Validation Error"), (
                     f"{metodo.upper()} {ruta} {codigo}: {descripcion}"
                 )
-    # El 422 por omisión de FastAPI ({"detail": [...]}) no es la forma real de
-    # nuestros errores ({"detalle", "errores"}); no debe aparecer en Swagger.
     assert "HTTPValidationError" not in esquema["components"]["schemas"]

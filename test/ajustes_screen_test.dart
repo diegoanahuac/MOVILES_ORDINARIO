@@ -1,3 +1,4 @@
+// Pruebas de la pantalla Ajustes: guardar el alias, enviar las huellas pendientes y confirmar su cambio (RF15).
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +9,6 @@ import 'package:huellas/presentation/screens/ajustes_screen.dart';
 
 import 'helpers/dobles.dart';
 
-/// Pantalla de Ajustes con dobles en memoria (sin servidor ni SharedPreferences).
 Widget _app(Dependencias deps) => AppScope(
       dependencias: deps,
       child: MaterialApp(
@@ -30,8 +30,7 @@ void main() {
     addTearDown(() => t.binding.setSurfaceSize(null));
     final diario = DiarioEnMemoria();
     final api = ApiFalsa();
-    final preferencias = PreferenciasFalsas(); // Todavía sin alias.
-    // Se guardó con "Compartir" antes de configurar el alias: quedó pendiente.
+    final preferencias = PreferenciasFalsas();
     await diario.guardar(entradaDePrueba(titulo: 'Sin alias', compartida: true));
     await t.pumpWidget(_app(dependenciasDePrueba(
       diario: diario,
@@ -76,13 +75,11 @@ void main() {
     expect(find.text('¿Cambiar tu alias?'), findsOneWidget);
     expect(find.textContaining('Tienes 1 huella compartida como @diego'), findsOneWidget);
 
-    // Si cancela, no cambia nada.
     await t.tap(find.text('Cancelar'));
     await t.pumpAndSettle();
     expect(preferencias.aliasGuardado, 'diego');
     expect(api.aliasRegistrados, isEmpty);
 
-    // Si confirma, se guarda y registra el alias nuevo.
     await t.tap(_botonGuardar);
     await t.pumpAndSettle();
     await t.tap(find.text('Cambiar'));

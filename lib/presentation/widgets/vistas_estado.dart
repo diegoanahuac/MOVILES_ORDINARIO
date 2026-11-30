@@ -1,6 +1,7 @@
+// Vistas reutilizables de lista vacía (con deslizar para recargar), de error y mensajes breves al usuario.
+
 import 'package:flutter/material.dart';
 
-/// Vista reutilizable para listas vacías.
 class VistaVacia extends StatelessWidget {
   const VistaVacia({super.key, required this.icono, required this.titulo, this.detalle});
 
@@ -29,9 +30,6 @@ class VistaVacia extends StatelessWidget {
       );
 }
 
-/// [VistaVacia] dentro de un ListView con RefreshIndicator: aunque no haya
-/// nada que mostrar, se puede deslizar hacia abajo para recargar (igual que
-/// en las listas con datos).
 class VistaVaciaRecargable extends StatelessWidget {
   const VistaVaciaRecargable({
     super.key,
@@ -50,7 +48,6 @@ class VistaVaciaRecargable extends StatelessWidget {
   Widget build(BuildContext context) => RefreshIndicator(
         onRefresh: alRecargar,
         child: ListView(
-          // Permite deslizar aunque el contenido quepa en la pantalla.
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             const SizedBox(height: 48),
@@ -60,7 +57,6 @@ class VistaVaciaRecargable extends StatelessWidget {
       );
 }
 
-/// Vista reutilizable de error con botón para reintentar.
 class VistaError extends StatelessWidget {
   const VistaError({super.key, required this.mensaje, required this.reintentar});
 
@@ -86,7 +82,6 @@ class VistaError extends StatelessWidget {
       );
 }
 
-/// Muestra un mensaje breve al usuario.
 void mostrarMensaje(BuildContext context, String texto, {bool error = false}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()

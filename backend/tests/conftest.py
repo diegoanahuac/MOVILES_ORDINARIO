@@ -1,11 +1,4 @@
-"""Preparación común de las pruebas.
-
-- Usan la base huellas_test, nunca huellas_db.
-- Antes de todas las pruebas se ejecuta sql/schema.sql completo: así también se
-  prueba el script de base de datos que se entrega (RNF08).
-- Entre prueba y prueba se vacían las tablas, para que ninguna dependa de otra.
-- Las fotos se guardan en una carpeta temporal que pytest borra solo.
-"""
+"""Preparación de las pruebas: usa huellas_test, aplica sql/schema.sql y vacía las tablas entre pruebas."""
 
 import os
 from collections.abc import Callable, Iterator
@@ -19,13 +12,9 @@ URL_PRUEBAS = os.environ.get(
     "postgresql+psycopg://postgres@/huellas_test?host=/tmp&port=5433",
 )
 
-# Protección: schema.sql borra las tablas, así que nunca debe correr sobre la
-# base de desarrollo o de la demo por un error de configuración.
 if not (make_url(URL_PRUEBAS).database or "").endswith("_test"):
     pytest.exit(f"La base de pruebas debe terminar en _test: {URL_PRUEBAS}", returncode=2)
 
-# Debe definirse ANTES de importar la app, porque el engine se crea al importar
-# app.database. Una variable de entorno tiene prioridad sobre el archivo .env.
 os.environ["DATABASE_URL"] = URL_PRUEBAS
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -38,21 +27,14 @@ from ayudantes import datos_huella  # noqa: E402
 
 ESQUEMA = Path(__file__).resolve().parent.parent / "sql" / "schema.sql"
 
-# Número cualquiera que identifica el candado de las pruebas en PostgreSQL.
 CANDADO_PRUEBAS = 424242
 
 
 @pytest.fixture(scope="session", autouse=True)
 def base_de_pruebas() -> Iterator[None]:
-    """Crea las tablas de huellas_test ejecutando sql/schema.sql tal cual.
-
-    Si alguien corre pytest dos veces a la vez sobre la misma base, cada corrida
-    borraría los datos de la otra. Un candado de PostgreSQL (advisory lock) hace
-    que la segunda corrida espere a que termine la primera.
-    """
     candado = engine.raw_connection()
     cursor = candado.cursor()
-    cursor.execute("SET statement_timeout = 0")  # esperar el candado sin límite
+    cursor.execute("SET statement_timeout = 0")
     cursor.execute("SELECT pg_advisory_lock(%s)", (CANDADO_PRUEBAS,))
     candado.commit()
     try:
@@ -72,7 +54,6 @@ def base_de_pruebas() -> Iterator[None]:
 
 @pytest.fixture(autouse=True)
 def tablas_vacias() -> None:
-    """Cada prueba empieza con las tablas vacías y los ids desde 1."""
     with engine.begin() as conexion:
         conexion.execute(text("TRUNCATE fotos, huellas, usuarios RESTART IDENTITY CASCADE"))
 
@@ -86,14 +67,10 @@ def carpeta_fotos(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 @pytest.fixture
 def cliente(carpeta_fotos: Path) -> Iterator[TestClient]:
-    # El "with" ejecuta el arranque de la app (crea la carpeta de fotos).
     with TestClient(app) as cliente:
         yield cliente
 
 
-# ----------------------------------------------------------------------------
-# Ayudantes para crear datos
-# ----------------------------------------------------------------------------
 @pytest.fixture
 def crear_usuario(cliente: TestClient) -> Callable[[str], int]:
     def crear(alias: str = "diego_demo") -> int:

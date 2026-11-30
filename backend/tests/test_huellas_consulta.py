@@ -1,4 +1,4 @@
-"""GET /huellas, GET /huellas/{id} y DELETE /huellas/{id} (RN08)."""
+"""Pruebas de GET /huellas, GET /huellas/{id} y DELETE /huellas/{id} (RN08)."""
 
 from collections.abc import Callable
 
@@ -7,9 +7,6 @@ from ayudantes import datos_huella
 from fastapi.testclient import TestClient
 
 
-# ----------------------------------------------------------------------------
-# GET /huellas
-# ----------------------------------------------------------------------------
 def test_lista_vacia(cliente: TestClient) -> None:
     respuesta = cliente.get("/huellas")
 
@@ -27,7 +24,6 @@ def test_ordena_por_fecha_descendente_y_luego_por_id(
 
     huellas = cliente.get("/huellas").json()["huellas"]
 
-    # Con la misma fecha, primero la de id mayor (la registrada después).
     assert [h["id"] for h in huellas] == [
         reciente["id"],
         misma_fecha_2["id"],
@@ -39,7 +35,7 @@ def test_ordena_por_fecha_descendente_y_luego_por_id(
 def test_paginacion_con_limite_y_desplazamiento(
     cliente: TestClient, crear_huella: Callable[..., dict]
 ) -> None:
-    for dia in range(1, 6):  # 5 huellas, del 1 al 5 de noviembre
+    for dia in range(1, 6):
         crear_huella(titulo=f"Día {dia}", fecha=f"2026-11-0{dia}T10:00:00")
 
     pagina = cliente.get("/huellas", params={"limite": 2, "desplazamiento": 2}).json()
@@ -106,7 +102,7 @@ def test_filtra_por_autor(
     cliente: TestClient, crear_usuario: Callable[[str], int], crear_huella: Callable[..., dict]
 ) -> None:
     enrique = crear_usuario("enrique")
-    crear_huella()  # de diego_demo
+    crear_huella()
     de_enrique = crear_huella(usuario_id=enrique)
 
     pagina = cliente.get("/huellas", params={"usuario_id": enrique}).json()
@@ -116,9 +112,6 @@ def test_filtra_por_autor(
     assert pagina["huellas"][0]["alias"] == "enrique"
 
 
-# ----------------------------------------------------------------------------
-# GET /huellas/{id}
-# ----------------------------------------------------------------------------
 def test_detalle_de_una_huella(cliente: TestClient, crear_huella: Callable[..., dict]) -> None:
     creada = crear_huella()
 
@@ -149,8 +142,6 @@ def test_id_maximo_de_integer_responde_404(cliente: TestClient) -> None:
     assert respuesta.json() == {"detalle": "No existe la huella 2147483647"}
 
 
-# Números que no caben en INTEGER/BIGINT de PostgreSQL. Antes llegaban a la base
-# y respondían 503 ("error en la base de datos"); ahora son 422 en español.
 @pytest.mark.parametrize(
     ("metodo", "ruta", "campo"),
     [
@@ -174,9 +165,6 @@ def test_numeros_que_no_caben_en_la_base_devuelven_422(
     ]
 
 
-# ----------------------------------------------------------------------------
-# DELETE /huellas/{id}?usuario_id=  (RN08)
-# ----------------------------------------------------------------------------
 def test_el_autor_borra_su_huella(cliente: TestClient, usuario_id: int, crear_huella: Callable[..., dict]) -> None:
     huella = crear_huella()
 
@@ -197,7 +185,7 @@ def test_rn08_otro_usuario_no_puede_borrar(
 
     assert respuesta.status_code == 403
     assert respuesta.json() == {"detalle": "Sólo el autor puede borrar esta huella"}
-    assert cliente.get(f"/huellas/{huella['id']}").status_code == 200  # sigue ahí
+    assert cliente.get(f"/huellas/{huella['id']}").status_code == 200
 
 
 def test_borrar_huella_inexistente_devuelve_404(cliente: TestClient, usuario_id: int) -> None:
@@ -227,9 +215,6 @@ def test_reenviar_despues_de_borrar_crea_de_nuevo(cliente: TestClient, usuario_i
     assert respuesta.json()["id"] != primera["id"]
 
 
-# ----------------------------------------------------------------------------
-# Errores generales
-# ----------------------------------------------------------------------------
 def test_ruta_inexistente_responde_json_en_espanol(cliente: TestClient) -> None:
     respuesta = cliente.get("/no-existe")
 

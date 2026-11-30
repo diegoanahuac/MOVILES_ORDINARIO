@@ -1,4 +1,4 @@
-"""GET /salud: la app lo usa en Ajustes para "Probar conexión"."""
+"""Endpoint GET /salud: confirma que el servicio y la base de datos responden ("Probar conexión")."""
 
 from fastapi import APIRouter
 from sqlalchemy import text
@@ -23,9 +23,6 @@ router = APIRouter(tags=["Salud"])
     responses={503: {"model": ErrorRespuesta, "description": "La base de datos no responde o le faltan las tablas"}},
 )
 def revisar_salud(db: SesionBD) -> Salud:
-    # Si la base no responde, SQLAlchemy lanza OperationalError y el manejador
-    # de app/errores.py contesta 503. to_regclass devuelve NULL si la tabla no
-    # existe: así se detecta una base a la que no se le aplicó sql/schema.sql.
     tablas_listas = db.scalar(
         text(
             "SELECT to_regclass('usuarios') IS NOT NULL"

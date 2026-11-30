@@ -1,5 +1,5 @@
-/// Etiqueta libre que el usuario pone a sus entradas (por ejemplo "viaje" o
-/// "familia"). Una etiqueta no se repite sin distinguir mayúsculas (RN10).
+// Modelo de etiqueta libre que el usuario pone a sus entradas.
+
 class Etiqueta {
   final int? id;
   final String nombre;
@@ -16,8 +16,6 @@ class Etiqueta {
         nombre: (map['nombre'] as String?) ?? '',
       );
 
-  // Dos etiquetas son iguales si tienen el mismo id y nombre (sirve para
-  // marcar los chips seleccionados en el formulario).
   @override
   bool operator ==(Object other) =>
       other is Etiqueta && other.id == id && other.nombre == nombre;

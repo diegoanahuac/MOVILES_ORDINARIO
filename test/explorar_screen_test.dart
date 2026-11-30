@@ -1,3 +1,4 @@
+// Pruebas de la pantalla Explorar (RF14, RNF05) con un servicio web falso: errores, reintento y vacío.
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,15 +10,12 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'helpers/dobles.dart';
 
-/// Pruebas de la pantalla Explorar (RF14 y RNF05) con un servicio web falso:
-/// no hace falta tener el servidor encendido.
 void main() {
   setUpAll(() => initializeDateFormatting('es_MX'));
 
   const sinConexion = ServidorException(
       'No hay conexión con el servidor. Revisa tu Wi-Fi y la URL en Ajustes.');
 
-  /// Abre Explorar dentro de una app como la real (rutas y textos en español).
   Future<void> abrirExplorar(WidgetTester t, ApiFalsa api) async {
     await t.pumpWidget(AppScope(
       dependencias: dependenciasDePrueba(api: api),
@@ -51,20 +49,18 @@ void main() {
       ..huellasServidor.add(huellaDePrueba(titulo: 'Atardecer en Progreso'));
     await abrirExplorar(t, api);
 
-    // Sigue sin conexión: se consulta otra vez y el error se queda.
     await t.tap(find.text('Reintentar'));
     await t.pumpAndSettle();
     expect(api.llamadasListar, 2);
     expect(find.text('No se pudo conectar con el servidor'), findsOneWidget);
 
-    // Vuelve la conexión.
     api.fallarCon = null;
     await t.tap(find.text('Reintentar'));
     await t.pumpAndSettle();
 
     expect(api.llamadasListar, 3);
     expect(find.text('No se pudo conectar con el servidor'), findsNothing);
-    expect(find.byType(SliverGrid), findsOneWidget); // La cuadrícula de huellas.
+    expect(find.byType(SliverGrid), findsOneWidget);
     expect(find.text('Atardecer en Progreso'), findsOneWidget);
     expect(find.text('@enrique'), findsOneWidget);
     expect(find.text('Es la única huella'), findsOneWidget);

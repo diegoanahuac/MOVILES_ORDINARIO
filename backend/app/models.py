@@ -1,12 +1,4 @@
-"""Modelos de SQLAlchemy: una clase por tabla de sql/schema.sql.
-
-Las tablas NO se crean desde aquí: el script oficial es sql/schema.sql (RNF08).
-Estas clases sólo describen las columnas para poder leerlas y escribirlas desde
-Python. Los CHECK, el índice único sobre lower(alias) y los demás índices viven
-SOLO en sql/schema.sql: no uses Base.metadata.create_all(), porque crearía tablas
-sin esas reglas. La prueba tests/test_esquema.py revisa que estas columnas sigan
-iguales a las de la base.
-"""
+"""Modelos de SQLAlchemy: una clase por tabla de sql/schema.sql (usuarios, huellas y fotos)."""
 
 import uuid
 from datetime import datetime
@@ -24,7 +16,6 @@ class Usuario(Base):
     alias: Mapped[str] = mapped_column(String(20))
     creado_en: Mapped[datetime] = mapped_column(server_default=func.localtimestamp())
 
-    # passive_deletes: el borrado en cascada lo hace PostgreSQL (ON DELETE CASCADE).
     huellas: Mapped[list["Huella"]] = relationship(
         back_populates="usuario", passive_deletes=True
     )
@@ -39,7 +30,6 @@ class Huella(Base):
     titulo: Mapped[str] = mapped_column(String(60))
     contenido: Mapped[str] = mapped_column(Text)
     fecha: Mapped[datetime]
-    # asdecimal=False: PostgreSQL guarda NUMERIC, pero en Python se usa float.
     latitud: Mapped[float | None] = mapped_column(Numeric(6, 3, asdecimal=False))
     longitud: Mapped[float | None] = mapped_column(Numeric(7, 3, asdecimal=False))
     animo: Mapped[str] = mapped_column(String(10))
@@ -47,8 +37,6 @@ class Huella(Base):
     creado_en: Mapped[datetime] = mapped_column(server_default=func.localtimestamp())
 
     usuario: Mapped[Usuario] = relationship(back_populates="huellas")
-    # Una huella tiene 0 o 1 foto. Al borrar la huella, PostgreSQL borra la fila
-    # de la foto (ON DELETE CASCADE); el archivo lo borra el servicio.
     foto: Mapped["Foto | None"] = relationship(
         back_populates="huella", cascade="all, delete-orphan", passive_deletes=True
     )
@@ -61,7 +49,6 @@ class Foto(Base):
     huella_id: Mapped[int] = mapped_column(
         ForeignKey("huellas.id", ondelete="CASCADE"), unique=True
     )
-    # Sólo el nombre del archivo dentro de CARPETA_FOTOS, p. ej. "<uuid>.jpg".
     ruta: Mapped[str] = mapped_column(String(100))
     ancho: Mapped[int]
     alto: Mapped[int]

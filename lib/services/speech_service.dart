@@ -1,14 +1,13 @@
+// Gadget de audio: dictado que convierte la voz del micrófono en texto.
+
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../core/errors/app_exception.dart';
 
-/// Gadget de audio: captura el micrófono y convierte voz a texto.
 abstract interface class SpeechService {
   bool get escuchando;
 
-  /// Comienza a escuchar. [alTexto] recibe la transcripción parcial y final;
-  /// [alTerminar] se llama cuando el reconocimiento se detiene.
   Future<void> iniciar({
     required void Function(String texto, bool esFinal) alTexto,
     required void Function() alTerminar,
@@ -47,8 +46,6 @@ class SpeechServiceNativo implements SpeechService {
     }
   }
 
-  /// Prefiere español de México; si no existe, cualquier español; si no, el
-  /// idioma del sistema.
   Future<String?> _localeEspanol() async {
     final locales = await _stt.locales();
     for (final id in ['es_MX', 'es-MX']) {

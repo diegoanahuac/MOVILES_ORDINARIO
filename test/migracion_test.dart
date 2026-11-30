@@ -1,3 +1,4 @@
+// Pruebas de la migración de la base SQLite de la versión 1 a la 2 (RNF10) y de una instalación nueva.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,8 +11,6 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'helpers/dobles.dart';
 
-/// Esquema exacto de la versión 1 (app del Parcial 2), para simular un
-/// teléfono que ya tenía entradas guardadas antes de actualizar la app.
 const _esquemaV1 = '''
   CREATE TABLE entradas (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -36,7 +35,6 @@ void main() {
     carpeta = await Directory.systemTemp.createTemp('huellas_migracion');
     ruta = p.join(carpeta.path, 'huellas.db');
 
-    // 1. Base v1 con 2 entradas, como la dejaba la app del Parcial 2.
     final v1 = await databaseFactoryFfi.openDatabase(
       ruta,
       options: OpenDatabaseOptions(
@@ -79,7 +77,6 @@ void main() {
 
     expect(await (await fuente.database).getVersion(), 2);
     expect(entradas, hasLength(2));
-    // Siguen ordenadas por fecha (la más reciente primero) y con sus datos.
     expect(entradas.map((e) => e.titulo), ['Examen', 'Cenote']);
     final cenote = entradas.last;
     expect(cenote.foto, 'foto_1.jpg');
@@ -107,7 +104,6 @@ void main() {
     }
     expect(entradas[0].uuid, isNot(entradas[1].uuid));
 
-    // El índice único impide repetir un uuid.
     final db = await fuente.database;
     expect(
       () => db.insert('entradas', {
@@ -131,8 +127,6 @@ void main() {
     await repo.guardar(cenote.copyWith(albumId: viaje.id));
     expect((await repo.obtenerPorId(cenote.id!))!.albumId, viaje.id);
 
-    // La llave foránea agregada con ALTER TABLE también aplica ON DELETE SET
-    // NULL aunque se borre el álbum directamente con SQL.
     final db = await fuente.database;
     await db.delete('albumes', where: 'id = ?', whereArgs: [viaje.id]);
     final despues = await repo.obtenerPorId(cenote.id!);

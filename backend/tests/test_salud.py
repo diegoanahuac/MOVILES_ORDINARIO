@@ -1,4 +1,4 @@
-"""GET /salud y respuesta cuando la base de datos no responde."""
+"""Pruebas de GET /salud y de la respuesta cuando la base de datos no responde."""
 
 from collections.abc import Iterator
 
@@ -20,7 +20,6 @@ def test_salud_responde_ok(cliente: TestClient) -> None:
 
 
 def usar_base(url: str, **connect_args: object) -> Iterator[None]:
-    """Hace que la API use otra conexión durante una prueba."""
     otro_engine = create_engine(url, connect_args=connect_args)
     OtraSesion = sessionmaker(bind=otro_engine)
 
@@ -36,17 +35,11 @@ def usar_base(url: str, **connect_args: object) -> Iterator[None]:
 
 @pytest.fixture
 def base_caida(cliente: TestClient) -> Iterator[None]:
-    """Simula PostgreSQL apagado: sesiones hacia un puerto donde no hay nadie."""
     yield from usar_base("postgresql+psycopg://postgres@/huellas_test?host=/tmp&port=1", connect_timeout=1)
 
 
 @pytest.fixture
 def base_sin_tablas(cliente: TestClient) -> Iterator[None]:
-    """Simula una base a la que no se le aplicó sql/schema.sql.
-
-    Se conecta a huellas_test buscando las tablas en un esquema que no existe,
-    así que PostgreSQL no encuentra usuarios, huellas ni fotos.
-    """
     yield from usar_base(configuracion.DATABASE_URL, options="-c search_path=esquema_vacio")
 
 
@@ -62,7 +55,6 @@ def test_error_de_base_de_datos_no_filtra_trazas(cliente: TestClient, base_caida
 
     assert respuesta.status_code == 503
     assert respuesta.json() == {"detalle": "No se pudo conectar con la base de datos"}
-    # Nada de detalles internos (rutas, nombres de librerías, puertos).
     assert "Traceback" not in respuesta.text
     assert "psycopg" not in respuesta.text
     assert "5433" not in respuesta.text
@@ -76,7 +68,5 @@ def test_salud_sin_tablas_devuelve_503_y_dice_que_hacer(cliente: TestClient, bas
 
 
 def test_las_consultas_se_cortan_a_los_5_segundos() -> None:
-    # RNF04: si otra sesión (psql, pgAdmin) deja una tabla bloqueada, la consulta
-    # se cancela a los 5 s y la app recibe un 503 antes de sus 10 s de espera.
     with engine.connect() as conexion:
         assert conexion.execute(text("SHOW statement_timeout")).scalar_one() == "5s"

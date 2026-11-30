@@ -1,3 +1,4 @@
+// Pruebas del formulario de nueva entrada (RF02): validaciones RN01 y RN02 y guardado con GPS y etiquetas.
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,16 +9,12 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'helpers/dobles.dart';
 
-/// Pruebas del formulario de nueva entrada (RF02): validaciones del título y
-/// el texto (RN01) y de la calificación del día (RN02), y el guardado.
-/// Los repositorios, el GPS y el micrófono son dobles en memoria.
 void main() {
   setUpAll(() => initializeDateFormatting('es_MX'));
 
   late EtiquetasEnMemoria etiquetas;
   late DiarioEnMemoria diario;
 
-  /// Lo que regresó el formulario al cerrarse (la entrada guardada o null).
   Object? resultado;
 
   final campoTitulo = find.widgetWithText(TextFormField, 'Título del día');
@@ -27,8 +24,6 @@ void main() {
   String textoDe(WidgetTester t, Finder campo) =>
       t.widget<TextFormField>(campo).controller!.text;
 
-  /// Abre el formulario desde una pantalla vacía, como lo hace la lista. Por
-  /// omisión la pantalla es alta para que todo el formulario quepa.
   Future<void> abrirFormulario(WidgetTester t, {Size pantalla = const Size(800, 2200)}) async {
     await t.binding.setSurfaceSize(pantalla);
     addTearDown(() => t.binding.setSurfaceSize(null));
@@ -72,9 +67,8 @@ void main() {
     expect(find.text('El título debe tener al menos 3 caracteres'), findsOneWidget);
     expect(find.text('Escribe o dicta algo'), findsOneWidget);
     expect(diario.entradas, isEmpty);
-    expect(find.byType(NuevaEntradaScreen), findsOneWidget); // Sigue abierto.
+    expect(find.byType(NuevaEntradaScreen), findsOneWidget);
 
-    // Sólo espacios tampoco cuenta como título.
     await t.enterText(campoTitulo, '     ');
     await t.tap(find.text('Guardar'));
     await t.pumpAndSettle();
@@ -82,11 +76,9 @@ void main() {
   });
 
   testWidgets('RN01 también se valida si el título quedó fuera de la pantalla', (t) async {
-    // Pantalla baja, como el iPhone en horizontal.
     await abrirFormulario(t, pantalla: const Size(800, 400));
     await t.enterText(campoTexto, 'Fuimos a Progreso.');
 
-    // Se baja hasta el final del formulario: el título ya no se ve.
     await t.drag(find.byType(SingleChildScrollView), const Offset(0, -3000));
     await t.pumpAndSettle();
     await t.tap(find.text('Guardar'));
@@ -99,9 +91,8 @@ void main() {
 
   testWidgets('RN02: la calificación debe ser un entero de 1 a 10', (t) async {
     await abrirFormulario(t);
-    expect(textoDe(t, campoCalificacion), '5'); // Valor por omisión.
+    expect(textoDe(t, campoCalificacion), '5');
 
-    // El error aparece en cuanto se escribe algo fuera de rango.
     await t.enterText(campoCalificacion, '11');
     await t.pump();
     expect(find.text('La calificación va del 1 al 10'), findsOneWidget);
@@ -114,14 +105,12 @@ void main() {
     await t.pump();
     expect(find.text('Califica tu día del 1 al 10'), findsOneWidget);
 
-    // Con título y texto válidos, la calificación vacía impide guardar.
     await t.enterText(campoTitulo, 'Día de playa');
     await t.enterText(campoTexto, 'Fuimos a Progreso.');
     await t.tap(find.text('Guardar'));
     await t.pumpAndSettle();
     expect(diario.entradas, isEmpty);
 
-    // El campo sólo acepta dígitos (el punto se descarta).
     await t.enterText(campoCalificacion, '7.5');
     await t.pump();
     expect(textoDe(t, campoCalificacion), '75');
@@ -163,16 +152,16 @@ void main() {
     await t.tap(find.text('Guardar'));
     await t.pumpAndSettle();
 
-    expect(find.byType(NuevaEntradaScreen), findsNothing); // Se cerró.
+    expect(find.byType(NuevaEntradaScreen), findsNothing);
     final guardada = resultado as EntradaDiario;
     expect(guardada.id, isNotNull);
-    expect(guardada.titulo, 'Día de playa'); // Sin espacios de los extremos.
+    expect(guardada.titulo, 'Día de playa');
     expect(guardada.calificacion, 9);
-    expect(guardada.latitud, 21.04467); // En el teléfono se guarda exacta.
+    expect(guardada.latitud, 21.04467);
     expect(guardada.etiquetas.single.nombre, 'viaje');
     expect(guardada.compartida, isFalse);
-    expect(guardada.estadoSync, EstadoSync.local); // RN04: privada.
-    expect(guardada.uuid, hasLength(36)); // RN13: UUID v4.
+    expect(guardada.estadoSync, EstadoSync.local);
+    expect(guardada.uuid, hasLength(36));
     expect(diario.entradas, hasLength(1));
   });
 }

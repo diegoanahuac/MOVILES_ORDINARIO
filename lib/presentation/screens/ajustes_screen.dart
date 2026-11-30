@@ -1,3 +1,6 @@
+// Pantalla de Ajustes (RF16): servidor y alias, bloqueo con Face ID, exportar el diario y ver la bitácora.
+// ignore_for_file: empty_catches
+
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
@@ -11,14 +14,6 @@ import '../../services/preferencias_service.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/vistas_estado.dart';
 
-/// Ajustes (RF16), en tres secciones:
-///
-/// - **Servidor:** URL del servicio web y alias para compartir (se guardan
-///   con SharedPreferences), "Guardar y registrar" (POST /usuarios) y
-///   "Probar conexión" (GET /salud).
-/// - **Seguridad:** bloqueo con Face ID.
-/// - **Datos:** exportar el diario a CSV o JSON (RF11) y ver la bitácora de
-///   sincronización (RF12).
 class AjustesScreen extends StatefulWidget {
   const AjustesScreen({super.key});
 
@@ -32,20 +27,17 @@ class _AjustesScreenState extends State<AjustesScreen> {
   final _urlCtrl = TextEditingController();
   final _aliasCtrl = TextEditingController();
 
-  /// Lectura inicial de los ajustes guardados (la muestra un FutureBuilder).
   Future<void>? _carga;
 
-  // Lo que está guardado en el teléfono.
   String _urlGuardada = '';
   String? _aliasGuardado;
   int? _usuarioId;
   bool _bloqueoDisponible = false;
   bool _bloqueoActivo = false;
 
-  // Operaciones en curso (desactivan su botón y muestran un indicador).
   bool _guardando = false;
   bool _probando = false;
-  String? _exportando; // 'CSV' o 'JSON' mientras se exporta
+  String? _exportando;
 
   @override
   void didChangeDependencies() {
@@ -60,9 +52,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
     super.dispose();
   }
 
-  /// Botón "Reintentar" si no se pudieron leer los ajustes. Se crea la
-  /// lectura, se asigna en un bloque con llaves y se espera aquí para que un
-  /// error no quede como Future sin manejar (el FutureBuilder lo muestra).
   Future<void> _recargar() async {
     final carga = _cargar();
     setState(() {
@@ -71,12 +60,9 @@ class _AjustesScreenState extends State<AjustesScreen> {
     try {
       await carga;
     } catch (_) {
-      // El FutureBuilder ya muestra el error.
     }
   }
 
-  /// Lee los ajustes guardados y llena los campos. Cuando termina, el
-  /// FutureBuilder vuelve a dibujar la pantalla con estos valores.
   Future<void> _cargar() async {
     final deps = AppScope.of(context);
     _urlGuardada = await deps.preferencias.urlServidor();
@@ -88,13 +74,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
     _aliasCtrl.text = _aliasGuardado ?? '';
   }
 
-  // ---------------------------------------------------------------------------
-  // Servidor
-  // ---------------------------------------------------------------------------
-
-  /// Guarda la URL y el alias y registra el alias en el servidor (POST
-  /// /usuarios). Si el alias ya existía, el servidor devuelve el mismo id.
-  /// Después envía las huellas que estaban pendientes (RF15).
   Future<void> _guardarYRegistrar() async {
     FocusScope.of(context).unfocus();
     if (!_formulario.currentState!.validate()) return;
@@ -103,18 +82,13 @@ class _AjustesScreenState extends State<AjustesScreen> {
     if (!await _confirmarCambioDeAlias(alias) || !mounted) return;
     setState(() => _guardando = true);
     try {
-      // 1) Se guardan la URL y el alias. Si alguno cambió, PreferenciasService
-      //    borra el id anterior: otro servidor u otro alias es otro usuario.
       await deps.preferencias.guardarUrlServidor(_urlCtrl.text);
       await deps.preferencias.guardarAlias(alias);
 
-      // 2) Se registra el alias y se guarda el id que devuelve el servidor.
       final usuario = await deps.api.registrarUsuario(alias);
       await deps.preferencias.guardarAlias(usuario.alias);
       await deps.preferencias.guardarUsuarioId(usuario.id);
 
-      // 3) RF15: con el alias listo se envían las huellas pendientes (por
-      //    ejemplo, las que se guardaron antes de configurar el alias).
       final resumen = await deps.sync.reintentarPendientes();
       var mensaje = 'Listo: compartes como @${usuario.alias}.';
       if (resumen.enviadas > 0) {
@@ -127,8 +101,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
       }
       if (mounted) mostrarMensaje(context, mensaje, error: resumen.fallidas > 0);
     } on ServidorException catch (e) {
-      // La URL y el alias sí quedaron guardados. El alias se registrará solo
-      // al compartir la próxima huella (SyncService lo registra si falta).
       if (mounted) {
         mostrarMensaje(context, 'Se guardaron los ajustes, pero no se pudo registrar el alias: ${e.mensaje}',
             error: true);
@@ -141,19 +113,15 @@ class _AjustesScreenState extends State<AjustesScreen> {
     }
   }
 
-  /// Si el alias cambia y ya hay huellas en el servidor, pide confirmación:
-  /// esas huellas se quedan con el alias anterior y sólo ese alias puede
-  /// borrarlas (RN07, RN08). Devuelve true si se puede continuar.
   Future<bool> _confirmarCambioDeAlias(String alias) async {
     final anterior = _aliasGuardado;
-    // El servidor no distingue mayúsculas: "Diego" y "diego" son el mismo.
     if (anterior == null || anterior.toLowerCase() == alias.toLowerCase()) return true;
     int enServidor;
     try {
       final entradas = await AppScope.of(context).diario.obtenerTodas();
       enServidor = entradas.where((e) => e.compartida && e.remoteId != null).length;
     } on AppException {
-      enServidor = 0; // Si no se pueden contar, no se detiene al usuario.
+      enServidor = 0;
     }
     if (enServidor == 0 || !mounted) return true;
     final confirmar = await showDialog<bool>(
@@ -174,7 +142,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
     return confirmar == true;
   }
 
-  /// Vuelve a leer lo guardado para mostrar el estado real del registro.
   Future<void> _releerRegistro(PreferenciasService preferencias) async {
     try {
       final url = await preferencias.urlServidor();
@@ -183,20 +150,15 @@ class _AjustesScreenState extends State<AjustesScreen> {
       if (!mounted) return;
       setState(() {
         _urlGuardada = url;
-        _urlCtrl.text = url; // Ya sin "/" al final.
-        // El servidor no distingue mayúsculas: si "Diego" ya existía y se
-        // escribió "diego", se muestra el alias tal como está registrado.
+        _urlCtrl.text = url;
         if (alias != null) _aliasCtrl.text = alias;
         _aliasGuardado = alias;
         _usuarioId = usuarioId;
       });
     } on AppException {
-      // Sólo es informativo; los campos conservan lo que escribió el usuario.
     }
   }
 
-  /// Llama a GET /salud con la URL escrita (aunque todavía no se guarde) y
-  /// muestra el resultado en un diálogo.
   Future<void> _probarConexion() async {
     FocusScope.of(context).unfocus();
     if (!_campoUrl.currentState!.validate()) return;
@@ -219,7 +181,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
       correcto = false;
       titulo = 'Sin conexión';
       mensaje = e.mensaje;
-      // En el iPhone, 127.0.0.1 es el propio teléfono, no la Mac.
       final host = Uri.tryParse(url)?.host;
       if (host == '127.0.0.1' || host == 'localhost') {
         mensaje += '\n\nSi estás en un iPhone, usa la IP de tu Mac en la red Wi-Fi '
@@ -244,14 +205,9 @@ class _AjustesScreenState extends State<AjustesScreen> {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Seguridad
-  // ---------------------------------------------------------------------------
-
   Future<void> _cambiarBloqueo(bool activar) async {
     final auth = AppScope.of(context).auth;
     try {
-      // Para desactivar el bloqueo se pide verificar la identidad primero.
       if (!activar && !await auth.autenticar()) return;
       await auth.cambiarBloqueo(activar);
       if (mounted) setState(() => _bloqueoActivo = activar);
@@ -260,16 +216,8 @@ class _AjustesScreenState extends State<AjustesScreen> {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Datos
-  // ---------------------------------------------------------------------------
-
-  /// Exporta todas las entradas a un archivo plano (RF11) y abre la hoja de
-  /// compartir de iOS (AirDrop, correo, Archivos…).
   Future<void> _exportar({required bool json}) async {
     final deps = AppScope.of(context);
-    // En iPad la hoja de compartir necesita saber de dónde sale: se usa el
-    // área de esta pantalla.
     final caja = context.findRenderObject() as RenderBox?;
     final origen = caja == null ? null : caja.localToGlobal(Offset.zero) & caja.size;
     setState(() => _exportando = json ? 'JSON' : 'CSV');
@@ -279,7 +227,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
         if (mounted) mostrarMensaje(context, 'Todavía no hay entradas para exportar.');
         return;
       }
-      // Los álbumes sirven para escribir su nombre en lugar del id.
       final albumes = await deps.albumes.obtenerTodos();
       final archivo = json
           ? await deps.exportacion.exportarJson(entradas, albumes: albumes)
@@ -295,10 +242,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
       if (mounted) setState(() => _exportando = null);
     }
   }
-
-  // ---------------------------------------------------------------------------
-  // Interfaz
-  // ---------------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -320,8 +263,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
           }
           return ListView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            // Espacio al final para que los avisos de abajo (por ejemplo, el de
-            // "entradas exportadas") no tapen la última opción.
             padding: const EdgeInsets.only(bottom: 120),
             children: [
               const _TituloSeccion('Servidor'),
@@ -365,7 +306,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
     );
   }
 
-  /// Formulario de URL y alias con sus dos botones.
   Widget _seccionServidor() {
     final ocupado = _guardando || _probando;
     return Padding(
@@ -386,7 +326,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
             decoration: const InputDecoration(
               labelText: 'URL del servidor',
               hintText: 'http://192.168.1.10:8000',
-              // Un renglón para cada caso, para que no quede una palabra suelta.
               helperText: 'Simulador: http://127.0.0.1:8000\n'
                   'iPhone: http://<IP de tu Mac>:8000',
               helperMaxLines: 2,
@@ -409,7 +348,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
             ),
             autocorrect: false,
             textInputAction: TextInputAction.done,
-            validator: validarAlias, // RN09
+            validator: validarAlias,
             onFieldSubmitted: (_) => _guardarYRegistrar(),
           ),
           const SizedBox(height: 12),
@@ -431,7 +370,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
     );
   }
 
-  /// Una línea que dice si el alias ya está registrado en el servidor.
   Widget _estadoRegistro() {
     final registrado = _aliasGuardado != null && _usuarioId != null;
     final texto = registrado
@@ -466,15 +404,11 @@ class _AjustesScreenState extends State<AjustesScreen> {
     );
   }
 
-  /// El ícono del botón, o un indicador pequeño mientras la operación corre.
   Widget _iconoOCarga(bool cargando, IconData icono) => cargando
       ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
       : Icon(icono);
 }
 
-/// Resultado de GET /salud en palabras: el servidor responde "ok", que se
-/// muestra como "en línea" y "conectada". La versión es la de la API (1.0),
-/// no la de la app (2.0, en Acerca de).
 String textoSalud(SaludServidor salud) {
   String legible(String valor, String siEstaBien) => valor == 'ok' ? siEstaBien : valor;
   return 'Servidor: ${legible(salud.estado, 'en línea')}\n'
@@ -482,7 +416,6 @@ String textoSalud(SaludServidor salud) {
       'Versión de la API: ${salud.version}';
 }
 
-/// Encabezado de cada sección de Ajustes.
 class _TituloSeccion extends StatelessWidget {
   const _TituloSeccion(this.texto);
 

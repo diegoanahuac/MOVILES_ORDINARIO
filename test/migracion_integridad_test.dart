@@ -1,3 +1,4 @@
+// Pruebas de integridad de la migración SQLite v1 a v2 (RNF10): datos, llaves foráneas y fallo a la mitad.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -5,11 +6,6 @@ import 'package:huellas/data/datasources/diario_database.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-/// Pruebas extra de la migración de SQLite 1 -> 2 (RNF10): se revisa fila por
-/// fila que no cambie ningún dato viejo, que las llaves foráneas queden
-/// activas y que una migración que falla no deje la base a medias.
-
-/// Esquema exacto de la versión 1 (app del Parcial 2).
 const _esquemaV1 = '''
   CREATE TABLE entradas (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -25,8 +21,6 @@ const _esquemaV1 = '''
   )
 ''';
 
-/// Crea una base v1 con [cantidad] entradas variadas (con foto, sin foto,
-/// con foto vacía, con y sin GPS) y regresa sus filas tal como quedaron.
 Future<List<Map<String, Object?>>> _crearBaseV1(String ruta, int cantidad) async {
   final v1 = await databaseFactoryFfi.openDatabase(
     ruta,
@@ -75,8 +69,6 @@ void main() {
     final antes = await _crearBaseV1(ruta, 40);
 
     final fuente = DiarioDatabase(fabrica: databaseFactoryFfi, ruta: ruta);
-    // Al arrancar, la lista y el reenvío automático piden la base al mismo
-    // tiempo: debe abrirse (y migrarse) una sola vez.
     final abiertas = await Future.wait([fuente.database, fuente.database]);
     expect(identical(abiertas[0], abiertas[1]), isTrue);
     final db = abiertas.first;
@@ -90,7 +82,6 @@ void main() {
             reason: 'Cambió la columna $columna de la entrada ${antes[i]['id']}');
       }
     }
-    // Un uuid distinto y no vacío por entrada.
     final uuids = despues.map((f) => f['uuid'] as String).toSet();
     expect(uuids, hasLength(antes.length));
     expect(uuids.contains(''), isFalse);
@@ -103,8 +94,6 @@ void main() {
 
   test('si la migración falla a la mitad, la base v1 queda como estaba', () async {
     await _crearBaseV1(ruta, 3);
-    // Se provoca un fallo al final de la migración: ya existe una tabla
-    // "etiquetas", así que el CREATE TABLE de la versión 2 falla.
     final sinVersion = await databaseFactoryFfi.openDatabase(ruta);
     await sinVersion.execute('CREATE TABLE etiquetas (x INTEGER)');
     await sinVersion.close();
@@ -112,7 +101,6 @@ void main() {
     final fuente = DiarioDatabase(fabrica: databaseFactoryFfi, ruta: ruta);
     await expectLater(fuente.database, throwsA(isA<DatabaseException>()));
 
-    // sqflite corre onUpgrade dentro de una transacción: se deshace todo.
     final revisar = await databaseFactoryFfi.openDatabase(ruta);
     expect(await revisar.getVersion(), 1);
     final columnas = (await revisar.rawQuery('PRAGMA table_info(entradas)'))

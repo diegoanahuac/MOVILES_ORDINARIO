@@ -1,4 +1,4 @@
-"""POST /huellas/{id}/foto (RN12) y GET /fotos/{archivo}."""
+"""Pruebas de POST /huellas/{id}/foto (RN12) y GET /fotos/{archivo}."""
 
 import os
 import threading
@@ -35,9 +35,6 @@ def huella(crear_huella: Callable[..., dict]) -> dict:
     return crear_huella()
 
 
-# ----------------------------------------------------------------------------
-# Subida correcta
-# ----------------------------------------------------------------------------
 def test_sube_jpeg_y_devuelve_huella_con_foto_url(
     cliente: TestClient, huella: dict, carpeta_fotos: Path
 ) -> None:
@@ -54,7 +51,7 @@ def test_rn12_reduce_a_800_px_de_lado_mayor(cliente: TestClient, huella: dict, c
     subir(cliente, huella["id"], imagen_en_bytes("JPEG", (2000, 1500)))
 
     with Image.open(carpeta_fotos / f"{huella['uuid_cliente']}.jpg") as guardada:
-        assert guardada.size == (800, 600)  # conserva la proporción 4:3
+        assert guardada.size == (800, 600)
     assert filas_de_fotos()[0][2:4] == (800, 600)
 
 
@@ -85,8 +82,8 @@ def test_png_con_transparencia_se_guarda_como_jpeg(
 
 def test_quita_los_metadatos_gps_de_la_foto(cliente: TestClient, huella: dict, carpeta_fotos: Path) -> None:
     exif = Image.Exif()
-    exif[0x8825] = {1: "N", 2: (20.0, 58.0, 1.234), 3: "W", 4: (89.0, 37.0, 25.678)}  # GPSInfo
-    exif[0x010F] = "Apple"  # marca de la cámara
+    exif[0x8825] = {1: "N", 2: (20.0, 58.0, 1.234), 3: "W", 4: (89.0, 37.0, 25.678)}
+    exif[0x010F] = "Apple"
     contenido = imagen_en_bytes("JPEG", (400, 300), exif=exif.tobytes())
 
     subir(cliente, huella["id"], contenido)
@@ -97,7 +94,7 @@ def test_quita_los_metadatos_gps_de_la_foto(cliente: TestClient, huella: dict, c
 
 def test_respeta_la_orientacion_del_iphone(cliente: TestClient, huella: dict, carpeta_fotos: Path) -> None:
     exif = Image.Exif()
-    exif[0x0112] = 6  # Orientación: girar 90° (así guarda el iPhone las fotos verticales)
+    exif[0x0112] = 6
     contenido = imagen_en_bytes("JPEG", (400, 300), exif=exif.tobytes())
 
     subir(cliente, huella["id"], contenido)
@@ -113,7 +110,7 @@ def test_reemplaza_la_foto_anterior(cliente: TestClient, huella: dict, carpeta_f
 
     assert respuesta.status_code == 201
     filas = filas_de_fotos()
-    assert len(filas) == 1  # una sola fila por huella
+    assert len(filas) == 1
     assert filas[0][2:4] == (200, 100)
     assert [archivo.name for archivo in carpeta_fotos.iterdir()] == [f"{huella['uuid_cliente']}.jpg"]
 
@@ -130,7 +127,6 @@ def test_nunca_usa_el_nombre_que_manda_el_cliente(
 
 
 def test_jpeg_multi_imagen_mpo_se_acepta(cliente: TestClient, huella: dict, carpeta_fotos: Path) -> None:
-    # Pillow llama "MPO" a los JPEG con varias imágenes (algunos iPhone y cámaras).
     salida = BytesIO()
     Image.new("RGB", (640, 480), "red").save(
         salida, "MPO", save_all=True, append_images=[Image.new("RGB", (640, 480), "blue")]
@@ -147,8 +143,6 @@ def test_jpeg_multi_imagen_mpo_se_acepta(cliente: TestClient, huella: dict, carp
 def test_exif_danado_no_impide_guardar_la_foto(
     cliente: TestClient, huella: dict, carpeta_fotos: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Con un EXIF mal formado, Pillow puede lanzar TypeError o struct.error al
-    # aplicar la orientación. Antes eso respondía 500; ahora la foto se guarda sin girar.
     def exif_danado(imagen: Image.Image) -> Image.Image:
         raise TypeError("write_string() takes 2 positional arguments")
 
@@ -163,7 +157,7 @@ def test_exif_danado_no_impide_guardar_la_foto(
 
 def test_rn12_foto_de_exactamente_2_mb_se_acepta(cliente: TestClient, huella: dict) -> None:
     jpeg = imagen_en_bytes("JPEG", (400, 300))
-    contenido = jpeg + b"\0" * (DOS_MB - len(jpeg))  # relleno después del JPEG
+    contenido = jpeg + b"\0" * (DOS_MB - len(jpeg))
     assert len(contenido) == DOS_MB
 
     respuesta = subir(cliente, huella["id"], contenido)
@@ -172,7 +166,6 @@ def test_rn12_foto_de_exactamente_2_mb_se_acepta(cliente: TestClient, huella: di
 
 
 def test_foto_url_usa_el_host_de_la_peticion(cliente: TestClient, huella: dict) -> None:
-    # El iPhone por Wi-Fi llega con la IP de la Mac: la URL de la foto debe usarla.
     host = {"host": "192.168.1.50:8000"}
     archivos = {"archivo": ("foto.jpg", imagen_en_bytes(), "image/jpeg")}
 
@@ -200,9 +193,6 @@ def test_la_foto_aparece_en_detalle_y_lista(cliente: TestClient, huella: dict) -
     assert lista[0]["foto_url"] == subida["foto_url"]
 
 
-# ----------------------------------------------------------------------------
-# Errores al subir
-# ----------------------------------------------------------------------------
 def test_huella_inexistente_devuelve_404(cliente: TestClient) -> None:
     respuesta = subir(cliente, 999, imagen_en_bytes())
 
@@ -222,7 +212,7 @@ def test_otro_usuario_no_puede_subir_la_foto(
 
 
 def test_rn12_foto_de_mas_de_2_mb_devuelve_413(cliente: TestClient, huella: dict, carpeta_fotos: Path) -> None:
-    contenido = b"\xff\xd8\xff" + os.urandom(DOS_MB)  # 2 MB + 3 bytes
+    contenido = b"\xff\xd8\xff" + os.urandom(DOS_MB)
 
     respuesta = subir(cliente, huella["id"], contenido)
 
@@ -248,7 +238,7 @@ def test_rn12_png_valido_de_mas_de_2_mb_devuelve_413(cliente: TestClient, huella
         (b"esto no es una imagen", "foto.jpg"),
         (imagen_en_bytes("GIF", (50, 50), modo="RGB"), "animacion.gif"),
         (imagen_en_bytes("BMP", (50, 50)), "foto.bmp"),
-        (imagen_en_bytes("JPEG", (400, 300))[:300], "cortada.jpg"),  # JPEG incompleto
+        (imagen_en_bytes("JPEG", (400, 300))[:300], "cortada.jpg"),
     ],
 )
 def test_formato_no_permitido_devuelve_415(
@@ -266,8 +256,6 @@ def test_formato_no_permitido_devuelve_415(
 
 @pytest.mark.parametrize("lado", [8000, 14000])
 def test_png_con_demasiados_pixeles_devuelve_413(cliente: TestClient, huella: dict, lado: int) -> None:
-    # Pesan unos KB pero ocuparían cientos de MB al abrirlos. 8000x8000 pasa del
-    # límite propio (PIXELES_MAX) y 14000x14000 del de Pillow: los dos son 413.
     salida = BytesIO()
     Image.new("1", (lado, lado)).save(salida, "PNG")
 
@@ -289,7 +277,7 @@ def test_si_falla_la_base_no_queda_foto_huerfana(
     respuesta = subir(cliente, huella["id"], imagen_en_bytes())
 
     assert respuesta.status_code == 503
-    assert list(carpeta_fotos.iterdir()) == []  # ni la foto ni el temporal
+    assert list(carpeta_fotos.iterdir()) == []
     monkeypatch.undo()
     assert cliente.get(f"/fotos/{huella['uuid_cliente']}.jpg").status_code == 404
 
@@ -315,7 +303,7 @@ def test_si_falla_el_disco_no_queda_temporal(
 ) -> None:
     def disco_lleno(ruta: Path, datos: bytes) -> None:
         with open(ruta, "wb") as archivo:
-            archivo.write(datos[:10])  # alcanza a escribir un poco y falla
+            archivo.write(datos[:10])
         raise OSError(28, "No space left on device")
 
     monkeypatch.setattr(Path, "write_bytes", disco_lleno)
@@ -330,15 +318,12 @@ def test_si_falla_el_disco_no_queda_temporal(
 
 
 def foto_con_ruido() -> bytes:
-    """JPEG de 1600x1200 con ruido: tarda unos 30 ms en procesarse, lo suficiente
-    para que varias subidas simultáneas se encimen de verdad."""
     salida = BytesIO()
     Image.effect_noise((1600, 1200), 60).convert("RGB").save(salida, "JPEG", quality=90)
     return salida.getvalue()
 
 
 def al_mismo_tiempo(tareas: list[Callable[[], int]]) -> list[int]:
-    """Ejecuta las tareas en hilos que arrancan a la vez y devuelve sus resultados."""
     barrera = threading.Barrier(len(tareas))
     resultados: list[int] = []
 
@@ -355,21 +340,19 @@ def al_mismo_tiempo(tareas: list[Callable[[], int]]) -> list[int]:
 
 
 def test_subidas_simultaneas_de_la_misma_huella(cliente: TestClient, huella: dict, carpeta_fotos: Path) -> None:
-    # Antes: dos filas de fotos para la misma huella (409) y temporales pisados (500).
     contenido = foto_con_ruido()
 
     codigos = al_mismo_tiempo([lambda: subir(cliente, huella["id"], contenido).status_code] * 6)
 
     assert codigos == [201] * 6
     archivo = carpeta_fotos / f"{huella['uuid_cliente']}.jpg"
-    assert [a.name for a in carpeta_fotos.iterdir()] == [archivo.name]  # sin temporales
+    assert [a.name for a in carpeta_fotos.iterdir()] == [archivo.name]
     assert filas_de_fotos() == [(huella["id"], archivo.name, 800, 600, archivo.stat().st_size)]
 
 
 def test_subidas_simultaneas_de_huellas_distintas(
     cliente: TestClient, crear_huella: Callable[..., dict], carpeta_fotos: Path
 ) -> None:
-    # Cada subida usa su propio archivo temporal: ninguna pisa el de otra.
     huellas = [crear_huella() for _ in range(6)]
     contenido = foto_con_ruido()
 
@@ -389,9 +372,6 @@ def test_sin_archivo_devuelve_422(cliente: TestClient, huella: dict) -> None:
     assert respuesta.json()["errores"] == [{"campo": "archivo", "mensaje": "es obligatorio"}]
 
 
-# ----------------------------------------------------------------------------
-# GET /fotos/{archivo}
-# ----------------------------------------------------------------------------
 def test_descarga_la_foto_como_jpeg(cliente: TestClient, huella: dict, carpeta_fotos: Path) -> None:
     foto_url = subir(cliente, huella["id"], imagen_en_bytes()).json()["foto_url"]
 
@@ -423,7 +403,6 @@ def test_foto_inexistente_devuelve_404(cliente: TestClient) -> None:
     ],
 )
 def test_protege_contra_path_traversal(cliente: TestClient, carpeta_fotos: Path, ruta: str) -> None:
-    # Un archivo real fuera de la carpeta de fotos, al que se intenta llegar.
     (carpeta_fotos.parent / "secreto.txt").write_text("no deberías verme")
 
     respuesta = cliente.get(ruta)
@@ -438,13 +417,11 @@ def test_protege_contra_path_traversal(cliente: TestClient, carpeta_fotos: Path,
     [
         "notas.txt",
         "123e4567-e89b-12d3-a456-426614174000.jpg.tmp",
-        "123E4567-E89B-12D3-A456-426614174000.jpg",  # el UUID siempre va en minúsculas
+        "123E4567-E89B-12D3-A456-426614174000.jpg",
         "123e4567-e89b-12d3-a456-426614174000.png",
     ],
 )
 def test_solo_sirve_archivos_con_nombre_uuid_jpg(cliente: TestClient, carpeta_fotos: Path, nombre: str) -> None:
-    # El archivo SÍ existe dentro de la carpeta de fotos: si se sirve o no depende
-    # sólo de que el nombre cumpla el patrón <uuid>.jpg (PATRON_NOMBRE_FOTO).
     (carpeta_fotos / nombre).write_text("secreto")
 
     respuesta = cliente.get(f"/fotos/{nombre}")

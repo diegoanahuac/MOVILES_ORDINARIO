@@ -1,5 +1,5 @@
-/// Álbum para agrupar entradas (por ejemplo "Viaje a Bacalar").
-/// Una entrada pertenece a cero o un álbum.
+// Modelo de álbum y del resumen que muestra la cuadrícula (cantidad de entradas y foto de portada).
+
 class Album {
   final int? id;
   final String nombre;
@@ -20,7 +20,6 @@ class Album {
         'creado_en': creadoEn.toIso8601String(),
       };
 
-  /// Lanza [FormatException] si la fecha de creación no es válida.
   factory Album.fromMap(Map<String, Object?> map) {
     final creado = map['creado_en'];
     if (creado is! String) {
@@ -35,14 +34,10 @@ class Album {
   }
 }
 
-/// Lo que muestra la cuadrícula de álbumes: el álbum, cuántas entradas tiene
-/// y la foto más reciente para usarla como portada.
 class AlbumResumen {
   final Album album;
   final int cantidad;
 
-  /// Nombre del archivo de la foto más reciente del álbum, o null si ninguna
-  /// entrada del álbum tiene foto.
   final String? fotoPortada;
 
   const AlbumResumen({

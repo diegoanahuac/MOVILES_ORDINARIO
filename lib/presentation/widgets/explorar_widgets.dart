@@ -1,3 +1,5 @@
+// Widgets de Explorar y su detalle (RF14): foto remota, lugar sin foto y error del servidor con reintento.
+
 import 'package:flutter/material.dart';
 
 import '../../core/errors/app_exception.dart';
@@ -5,16 +7,6 @@ import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../domain/models/entrada_diario.dart';
 
-/// Widgets que comparten las pantallas Explorar y su detalle (RF14).
-
-/// Foto de una huella que vive en el servidor. Usa Image.network con un
-/// indicador de avance mientras se descarga y un ícono si no se pudo bajar
-/// (sin conexión, URL rota o el archivo ya no existe).
-///
-/// Nota (RNF04): Image.network no tiene tiempo de espera propio. Si el
-/// servidor acepta la conexión pero nunca contesta, el indicador sigue
-/// girando; los datos de la huella sí llegan con el límite de 10 s de
-/// ApiService, así que la pantalla nunca se queda bloqueada.
 class FotoRemota extends StatelessWidget {
   const FotoRemota({
     super.key,
@@ -26,8 +18,6 @@ class FotoRemota extends StatelessWidget {
   final String? url;
   final BoxFit fit;
 
-  /// Si se indica, la imagen se decodifica a ese ancho en píxeles. En la
-  /// cuadrícula ahorra memoria: no hace falta la foto de 800 px completa.
   final int? anchoEnMemoria;
 
   @override
@@ -39,9 +29,8 @@ class FotoRemota extends StatelessWidget {
       url!,
       fit: fit,
       cacheWidth: anchoEnMemoria,
-      // Mientras llegan los bytes se muestra el avance de la descarga.
       loadingBuilder: (context, imagen, progreso) {
-        if (progreso == null) return imagen; // Ya terminó de cargar.
+        if (progreso == null) return imagen;
         final total = progreso.expectedTotalBytes;
         return ColoredBox(
           color: AppTheme.fondoFoto,
@@ -53,7 +42,6 @@ class FotoRemota extends StatelessWidget {
           ),
         );
       },
-      // Si la descarga falla se muestra un ícono en lugar de un error rojo.
       errorBuilder: (_, _, _) => const _SinFoto(icono: Icons.broken_image_outlined),
     );
   }
@@ -71,7 +59,6 @@ class _SinFoto extends StatelessWidget {
       );
 }
 
-/// Lugar de la foto cuando la huella no tiene una: el emoji del ánimo.
 class SinFotoAnimo extends StatelessWidget {
   const SinFotoAnimo({super.key, required this.animo});
 
@@ -84,12 +71,9 @@ class SinFotoAnimo extends StatelessWidget {
       );
 }
 
-/// Error al hablar con el servidor, con las dos acciones que pide RNF05:
-/// "Reintentar" y "Revisar ajustes" (por si la URL o el Wi-Fi están mal).
 class VistaErrorServidor extends StatelessWidget {
   const VistaErrorServidor({super.key, required this.error, required this.reintentar});
 
-  /// El error que atrapó el FutureBuilder (normalmente un [ServidorException]).
   final Object? error;
   final VoidCallback reintentar;
 
@@ -97,8 +81,6 @@ class VistaErrorServidor extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = error;
     final mensaje = e is AppException ? e.mensaje : 'Ocurrió un error inesperado.';
-    // Sin respuesta = no hay red, la URL está mal o tardó más de 10 s.
-    // Con respuesta = el servidor contestó, pero con un error.
     final sinRespuesta = e is ServidorException && e.sinRespuesta;
     return Center(
       child: SingleChildScrollView(
@@ -132,8 +114,6 @@ class VistaErrorServidor extends StatelessWidget {
   }
 }
 
-/// Abre Ajustes como si se eligiera en el Drawer: la pila de pantallas queda
-/// [lista, ajustes], igual que con el menú lateral.
 void abrirAjustes(BuildContext context) {
   Navigator.pushNamedAndRemoveUntil(
     context,

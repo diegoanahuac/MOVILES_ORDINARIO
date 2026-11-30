@@ -1,10 +1,8 @@
+// Bloqueo biométrico (Face ID / Touch ID) y la preferencia para activarlo.
+
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Bloqueo biométrico (Face ID / Touch ID) y la preferencia para activarlo.
-///
-/// La preferencia se guarda con SharedPreferences: es un ajuste simple,
-/// mientras que los registros del diario van en SQLite.
 abstract interface class AuthService {
   Future<bool> disponible();
   Future<bool> bloqueoActivado();
@@ -40,7 +38,6 @@ class AuthServiceLocal implements AuthService {
   @override
   Future<bool> autenticar() async {
     try {
-      // biometricOnly: false permite usar el código del iPhone como respaldo.
       return await _auth.authenticate(
         localizedReason: 'Desbloquea tu diario',
         biometricOnly: false,

@@ -1,3 +1,5 @@
+// Detalle de una entrada (RF07): foto, datos, estado de envío, texto y mapa; desde aquí se elimina (RF08).
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
@@ -14,9 +16,6 @@ import '../widgets/foto_entrada.dart';
 import '../widgets/mapa_ubicacion.dart';
 import '../widgets/vistas_estado.dart';
 
-/// Detalle de una entrada (RF07): foto (Hero), datos (ánimo, calificación,
-/// fecha, álbum y etiquetas), estado del envío al servidor, texto, mapa y
-/// botón a Google Maps. Desde aquí también se elimina (RF08, RN07).
 class DetalleEntradaScreen extends StatefulWidget {
   const DetalleEntradaScreen({super.key, required this.id});
 
@@ -26,7 +25,6 @@ class DetalleEntradaScreen extends StatefulWidget {
   State<DetalleEntradaScreen> createState() => _DetalleEntradaScreenState();
 }
 
-/// La entrada y el álbum al que pertenece (null si está "sin álbum").
 class _DatosDetalle {
   const _DatosDetalle({required this.entrada, this.album});
 
@@ -37,7 +35,6 @@ class _DatosDetalle {
 class _DetalleEntradaScreenState extends State<DetalleEntradaScreen> {
   Future<_DatosDetalle>? _carga;
 
-  /// Texto de la operación en curso ("Enviando…", "Eliminando…") o null.
   String? _ocupado;
 
   @override
@@ -58,9 +55,6 @@ class _DetalleEntradaScreenState extends State<DetalleEntradaScreen> {
     return _DatosDetalle(entrada: entrada, album: album);
   }
 
-  /// Vuelve a leer la entrada. La consulta se asigna en un bloque con llaves
-  /// (setState no debe devolver un Future) y se espera aquí para que un error
-  /// no quede como Future sin manejar: el FutureBuilder ya lo muestra.
   Future<void> _recargar() async {
     final carga = _cargar();
     setState(() {
@@ -69,7 +63,6 @@ class _DetalleEntradaScreenState extends State<DetalleEntradaScreen> {
     try {
       await carga;
     } catch (_) {
-      // No se hace nada aquí: el FutureBuilder muestra el error.
     }
   }
 
@@ -81,7 +74,6 @@ class _DetalleEntradaScreenState extends State<DetalleEntradaScreen> {
     }
   }
 
-  /// Botón "Reintentar" del estado de envío (RF15).
   Future<void> _reintentarEnvio(EntradaDiario e) async {
     final sync = AppScope.of(context).sync;
     setState(() => _ocupado = 'Enviando al servidor…');
@@ -93,17 +85,12 @@ class _DetalleEntradaScreenState extends State<DetalleEntradaScreen> {
     } finally {
       if (mounted) {
         setState(() => _ocupado = null);
-        _recargar(); // Muestra el estado nuevo (compartida, pendiente o error).
+        _recargar();
       }
     }
   }
 
-  /// RF08 y RN07: confirma y borra la entrada. Si se compartió, primero
-  /// intenta borrarla del servidor; aunque eso falle, se borra del teléfono y
-  /// se avisa (el intento queda en la bitácora).
   Future<void> _eliminar(EntradaDiario e) async {
-    // Se usa "compartida" y no el id remoto: el envío pudo terminar mientras
-    // esta pantalla estaba abierta. SyncService vuelve a revisar la base.
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -123,7 +110,6 @@ class _DetalleEntradaScreenState extends State<DetalleEntradaScreen> {
     final deps = AppScope.of(context);
     setState(() => _ocupado = 'Eliminando…');
     try {
-      // Devuelve true si se borró del servidor o si nunca llegó a él.
       final borradaDelServidor = await deps.sync.eliminarDelServidor(e);
       await deps.diario.eliminar(e);
       if (!mounted) return;
@@ -137,7 +123,6 @@ class _DetalleEntradaScreenState extends State<DetalleEntradaScreen> {
           error: true,
         );
       }
-      // El aviso se sigue viendo en la lista después de regresar.
       Navigator.pop(context, true);
     } on AppException catch (err) {
       if (!mounted) return;
@@ -152,8 +137,6 @@ class _DetalleEntradaScreenState extends State<DetalleEntradaScreen> {
       future: _carga,
       builder: (context, snap) {
         final cargando = snap.connectionState != ConnectionState.done;
-        // Al recargar se siguen mostrando los datos anteriores (sin
-        // parpadeo); si antes hubo un error, se ve el indicador de carga.
         if (cargando && !snap.hasData) {
           return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
         }
@@ -201,9 +184,6 @@ class _DetalleEntradaScreenState extends State<DetalleEntradaScreen> {
     );
   }
 
-  /// Barra superior. Con foto, la barra es oscura y el título va en blanco
-  /// sobre un degradado, para que se lea sobre cualquier foto (clara u
-  /// oscura) y también cuando la barra se contrae al desplazarse.
   Widget _encabezado(EntradaDiario e) {
     final botonEliminar = IconButton(
       tooltip: 'Eliminar',
@@ -221,16 +201,13 @@ class _DetalleEntradaScreenState extends State<DetalleEntradaScreen> {
       actions: [botonEliminar],
       flexibleSpace: FlexibleSpaceBar(
         centerTitle: true,
-        // Con 1.5 (el valor por omisión) un título de 25 letras ya no cabía.
         expandedTitleScale: 1.3,
-        // Deja espacio a los lados para el botón de regresar y el de eliminar.
         titlePadding: const EdgeInsetsDirectional.only(start: 56, end: 56, bottom: 16),
         title: TituloEncabezado(e.titulo),
         background: Stack(
           fit: StackFit.expand,
           children: [
             Hero(tag: e.heroTag, child: FotoEntrada(nombre: e.foto)),
-            // Oscurece arriba (íconos) y abajo (título) sin tapar la foto.
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -247,7 +224,6 @@ class _DetalleEntradaScreenState extends State<DetalleEntradaScreen> {
     );
   }
 
-  /// Chips con ánimo, calificación, álbum, dictado y etiquetas.
   Widget _datosDeLaEntrada(EntradaDiario e, Album? album) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -284,8 +260,6 @@ class _DetalleEntradaScreenState extends State<DetalleEntradaScreen> {
     );
   }
 
-  /// Si la entrada es privada lo dice; si se comparte, muestra en qué va el
-  /// envío y, si está pendiente o con error, el botón "Reintentar".
   Widget _estadoEnvio(EntradaDiario e) {
     if (!e.compartida) {
       return const Row(children: [
@@ -303,7 +277,6 @@ class _DetalleEntradaScreenState extends State<DetalleEntradaScreen> {
       EstadoSync.pendiente => e.intentosSync == 0
           ? 'Se enviará cuando haya conexión con el servidor.'
           : 'Falló ${e.intentosSync} de $maxIntentosSync intentos; se volverá a intentar.',
-      // Tras 3 fallos, o antes si el servidor rechazó los datos (RN06).
       EstadoSync.error => 'No se pudo enviar (${e.intentosSync} '
           '${e.intentosSync == 1 ? 'intento' : 'intentos'}). El motivo está en la '
           'bitácora (Ajustes). Toca Reintentar.',
@@ -383,9 +356,6 @@ class _DetalleEntradaScreenState extends State<DetalleEntradaScreen> {
       );
 }
 
-/// Título que va sobre la foto. Con la barra abierta usa hasta dos renglones
-/// (hay espacio de sobra sobre la foto); al contraerse cabe en uno solo, como
-/// cualquier barra superior.
 class TituloEncabezado extends StatelessWidget {
   const TituloEncabezado(this.titulo, {super.key});
 
@@ -393,7 +363,6 @@ class TituloEncabezado extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // La SliverAppBar publica su altura actual en FlexibleSpaceBarSettings.
     final barra = context.dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>();
     final abierta = barra == null || barra.currentExtent > barra.minExtent + 48;
     return Text(

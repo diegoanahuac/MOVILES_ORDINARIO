@@ -1,3 +1,4 @@
+// Pruebas de los servicios locales: reducir la foto antes de subirla (RN12) y PreferenciasService.
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -55,7 +56,7 @@ void main() {
       final prefs = PreferenciasServiceLocal();
       await prefs.guardarAlias('diego');
       await prefs.guardarUsuarioId(7);
-      await prefs.guardarAlias('diego'); // el mismo: se conserva
+      await prefs.guardarAlias('diego');
       expect(await prefs.usuarioId(), 7);
 
       await prefs.guardarAlias('enrique');

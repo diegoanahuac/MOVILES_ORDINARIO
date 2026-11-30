@@ -1,3 +1,5 @@
+// Contenedor de dependencias: crea los repositorios y servicios reales y los entrega a las pantallas.
+
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 
@@ -18,24 +20,16 @@ import '../services/preferencias_service.dart';
 import '../services/speech_service.dart';
 import '../services/sync_service.dart';
 
-/// Contenedor de dependencias (composición en un solo lugar).
-///
-/// Las pantallas reciben abstracciones (interfaces), no clases concretas, así
-/// se respetan los principios de responsabilidad única e inversión de
-/// dependencias y es fácil sustituirlas por versiones falsas en pruebas.
 class Dependencias {
-  // Datos (SQLite)
   final DiarioRepository diario;
   final AlbumRepository albumes;
   final EtiquetaRepository etiquetas;
 
-  // Hardware
   final MediaService media;
   final SpeechService voz;
   final LocationService ubicacion;
   final AuthService auth;
 
-  // Ajustes, servicio web y archivos planos
   final PreferenciasService preferencias;
   final ApiService api;
   final SyncService sync;
@@ -57,11 +51,8 @@ class Dependencias {
     required this.exportacion,
   });
 
-  /// Arma las implementaciones reales. Es el único lugar del código que crea
-  /// clases concretas (composition root).
   factory Dependencias.produccion() {
     final media = MediaServiceImagePicker();
-    // Una sola base de datos compartida por los tres repositorios.
     final baseDeDatos = DiarioDatabase();
     final diario = DiarioRepositorySqlite(baseDeDatos, media);
     final preferencias = PreferenciasServiceLocal();
@@ -84,7 +75,6 @@ class Dependencias {
   }
 }
 
-/// Expone [Dependencias] a todo el árbol de widgets.
 class AppScope extends InheritedWidget {
   const AppScope({super.key, required this.dependencias, required super.child});
 

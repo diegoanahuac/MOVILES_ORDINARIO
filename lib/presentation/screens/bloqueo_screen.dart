@@ -1,11 +1,11 @@
+// Pantalla inicial: pide Face ID / Touch ID o el código del iPhone antes de mostrar el diario.
+
 import 'package:flutter/material.dart';
 
 import '../../core/dependencias.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
 
-/// Pantalla inicial: pide Face ID / Touch ID (o el código del iPhone) antes de
-/// mostrar el diario, si el bloqueo está activado en Ajustes.
 class BloqueoScreen extends StatefulWidget {
   const BloqueoScreen({super.key});
 
@@ -34,7 +34,6 @@ class _BloqueoScreenState extends State<BloqueoScreen> {
       final ok = !requiere || await auth.autenticar();
       if (!mounted) return;
       if (ok) {
-        // Reemplaza la pantalla de bloqueo: "atrás" no regresa aquí.
         Navigator.pushReplacementNamed(context, AppRoutes.lista);
         return;
       }

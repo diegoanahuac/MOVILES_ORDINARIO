@@ -1,17 +1,4 @@
-"""Siembra datos de ejemplo para la demo: 3 usuarios y 6 huellas con foto.
-
-Uso (desde backend/, después de crear las tablas con sql/schema.sql):
-
-    ~/.venvs/huellas-backend/bin/python -m scripts.sembrar
-
-Se puede correr varias veces sin duplicar nada: cada huella tiene un UUID fijo,
-así que la regla RN13 devuelve la que ya existía. Las fotos se vuelven a generar
-y reemplazan a las anteriores.
-
-Los datos pasan por los mismos servicios que usa la API, así que también
-cumplen todas las reglas de negocio. Las imágenes se dibujan aquí con Pillow
-(degradados y figuras simples): no hay fotos con derechos de autor.
-"""
+"""Siembra datos de ejemplo para la demo: 3 usuarios y 6 huellas con foto (python -m scripts.sembrar)."""
 
 import uuid
 from dataclasses import dataclass
@@ -39,12 +26,10 @@ class HuellaDemo:
     titulo: str
     contenido: str
     fecha: str
-    # Coordenadas aproximadas de lugares reales, ya redondeadas a 3 decimales (RN05).
     latitud: float
     longitud: float
     animo: str
     calificacion: int
-    # Para dibujar la imagen: cielo arriba, cielo abajo, suelo y figura.
     cielo: tuple[Color, Color]
     suelo: Color
     figura: str
@@ -96,10 +81,7 @@ HUELLAS = [
 ]
 
 
-# ----------------------------------------------------------------------------
-# Dibujo de las imágenes de ejemplo
-# ----------------------------------------------------------------------------
-ANCHO, ALTO = 1200, 900  # más grande que 800 px, para que se vea la reducción (RN12)
+ANCHO, ALTO = 1200, 900
 HORIZONTE = int(ALTO * 0.68)
 
 
@@ -114,7 +96,7 @@ def degradado(arriba: Color, abajo: Color) -> Image.Image:
 
 
 def dibujar_figura(dibujo: ImageDraw.ImageDraw, figura: str) -> None:
-    if figura == "sol":  # medio sol ocultándose en el horizonte
+    if figura == "sol":
         dibujo.pieslice([480, HORIZONTE - 120, 720, HORIZONTE + 120], 180, 360, fill=(255, 230, 120))
     elif figura == "edificios":
         for i, x in enumerate(range(60, ANCHO, 180)):
@@ -126,7 +108,7 @@ def dibujar_figura(dibujo: ImageDraw.ImageDraw, figura: str) -> None:
             mitad = 330 - escalon * 42
             arriba = HORIZONTE - (escalon + 1) * 45
             dibujo.rectangle([600 - mitad, arriba, 600 + mitad, arriba + 45], fill=(200, 185, 150))
-    elif figura == "flamencos":  # parados en el agua de la laguna
+    elif figura == "flamencos":
         for x in range(150, ANCHO - 100, 130):
             y = HORIZONTE + 40 + (x % 3) * 25
             dibujo.ellipse([x, y - 60, x + 70, y - 20], fill=(245, 130, 160))
@@ -138,11 +120,10 @@ def dibujar_figura(dibujo: ImageDraw.ImageDraw, figura: str) -> None:
 
 
 def fuente_titulo() -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    """Una fuente del sistema con acentos; si no hay, la de Pillow (sin acentos)."""
     for ruta in (
-        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",  # macOS
+        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
         "/System/Library/Fonts/Helvetica.ttc",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",  # Linux
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     ):
         try:
             return ImageFont.truetype(ruta, 54)
@@ -157,7 +138,6 @@ def generar_imagen(huella: HuellaDemo) -> bytes:
     dibujo.rectangle([0, HORIZONTE, ANCHO, ALTO], fill=huella.suelo)
     dibujar_figura(dibujo, huella.figura)
 
-    # Título en una franja oscura semitransparente.
     franja = Image.new("RGBA", (ANCHO, 120), (0, 0, 0, 120))
     imagen.paste(franja, (0, ALTO - 140), franja)
     dibujo.text((40, ALTO - 112), huella.titulo, font=fuente_titulo(), fill="white")
@@ -167,9 +147,6 @@ def generar_imagen(huella: HuellaDemo) -> bytes:
     return salida.getvalue()
 
 
-# ----------------------------------------------------------------------------
-# Sembrado
-# ----------------------------------------------------------------------------
 def sembrar() -> None:
     with SessionLocal() as db:
         ids = {}

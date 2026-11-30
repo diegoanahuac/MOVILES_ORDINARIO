@@ -1,7 +1,7 @@
+// Modelos de una huella compartida en el servidor y de una página de huellas, leídos desde JSON.
+
 import 'entrada_diario.dart';
 
-/// Huella que alguien compartió y que vive en el servidor
-/// (es el objeto "HuellaSalida" del servicio web).
 class HuellaCompartida {
   final int id;
   final String uuidCliente;
@@ -11,7 +11,6 @@ class HuellaCompartida {
   final String contenido;
   final DateTime fecha;
 
-  /// Coordenadas aproximadas (3 decimales, RN05) o null si no tiene ubicación.
   final double? latitud;
   final double? longitud;
 
@@ -19,7 +18,6 @@ class HuellaCompartida {
   final int calificacion;
   final DateTime creadoEn;
 
-  /// URL absoluta de la foto en el servidor, o null si no tiene foto.
   final String? fotoUrl;
 
   const HuellaCompartida({
@@ -41,8 +39,6 @@ class HuellaCompartida {
   bool get tieneUbicacion => latitud != null && longitud != null;
   bool get tieneFoto => fotoUrl != null && fotoUrl!.isNotEmpty;
 
-  /// Convierte el JSON del servidor. Lanza [FormatException] si falta un campo
-  /// obligatorio o tiene otro tipo.
   factory HuellaCompartida.fromJson(Map<String, dynamic> json) {
     try {
       return HuellaCompartida(
@@ -52,8 +48,6 @@ class HuellaCompartida {
         alias: json['alias'] as String,
         titulo: json['titulo'] as String,
         contenido: json['contenido'] as String,
-        // toLocal(): si el servidor manda la hora con zona, se muestra en la
-        // hora del teléfono; si la manda sin zona, ya es hora local.
         fecha: DateTime.parse(json['fecha'] as String).toLocal(),
         latitud: (json['latitud'] as num?)?.toDouble(),
         longitud: (json['longitud'] as num?)?.toDouble(),
@@ -63,16 +57,12 @@ class HuellaCompartida {
         fotoUrl: json['foto_url'] as String?,
       );
     } on TypeError catch (e) {
-      // Un "as" falló: el JSON no tiene la forma que esperamos.
       throw FormatException('La huella del servidor no tiene el formato esperado: $e');
     }
   }
 }
 
-/// Una página de resultados de GET /huellas (paginación con límite y
-/// desplazamiento).
 class PaginaHuellas {
-  /// Cuántas huellas hay en total con el filtro (sin paginar).
   final int total;
   final int limite;
   final int desplazamiento;
@@ -85,7 +75,6 @@ class PaginaHuellas {
     required this.huellas,
   });
 
-  /// Si quedan más huellas por pedir después de esta página.
   bool get hayMas => desplazamiento + huellas.length < total;
 
   factory PaginaHuellas.fromJson(Map<String, dynamic> json) {

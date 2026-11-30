@@ -1,3 +1,5 @@
+// Repositorio de etiquetas con SQLite: lista las etiquetas y reutiliza una si el nombre ya existe.
+
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/errors/app_exception.dart';
@@ -6,7 +8,6 @@ import '../../domain/reglas/reglas_negocio.dart';
 import '../../domain/repositories/etiqueta_repository.dart';
 import '../datasources/diario_database.dart';
 
-/// Implementación del repositorio de etiquetas con SQLite.
 class EtiquetaRepositorySqlite implements EtiquetaRepository {
   EtiquetaRepositorySqlite(this._fuente);
 
@@ -31,9 +32,6 @@ class EtiquetaRepositorySqlite implements EtiquetaRepository {
     if (error != null) throw AppException(error);
     final limpio = nombre.trim();
     try {
-      // RN10: si ya existe una con el mismo nombre (sin distinguir mayúsculas)
-      // se reutiliza. Se compara en Dart porque COLLATE NOCASE de SQLite no
-      // iguala letras con acento ("Ñ" y "ñ").
       final existente = (await obtenerTodas())
           .where((e) => normalizarNombre(e.nombre) == normalizarNombre(limpio))
           .firstOrNull;

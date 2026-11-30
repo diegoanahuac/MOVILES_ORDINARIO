@@ -1,8 +1,8 @@
+// Driver de las pruebas de integración: guarda cada captura de pantalla en docs/capturas_v2.
 import 'dart:io';
 
 import 'package:integration_test/integration_test_driver_extended.dart';
 
-/// Guarda cada captura de la prueba de integración en docs/capturas_v2.
 Future<void> main() => integrationDriver(
       onScreenshot: (nombre, bytes, [args]) async {
         final f = File('docs/capturas_v2/$nombre.png');

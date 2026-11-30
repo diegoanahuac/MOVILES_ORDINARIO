@@ -1,3 +1,5 @@
+// Diálogo «Nuevo álbum»: pide el nombre, guarda el álbum en SQLite y lo devuelve.
+
 import 'package:flutter/material.dart';
 
 import '../../core/dependencias.dart';
@@ -5,11 +7,6 @@ import '../../core/errors/app_exception.dart';
 import '../../domain/models/album.dart';
 import '../../domain/reglas/reglas_negocio.dart';
 
-/// Abre el diálogo "Nuevo álbum" y lo guarda en SQLite.
-///
-/// Devuelve el álbum creado, o null si el usuario canceló. Se usa en la
-/// pantalla de Álbumes (botón +) y en el formulario de nueva entrada
-/// (opción "Nuevo álbum…" del selector).
 Future<Album?> mostrarDialogoNuevoAlbum(BuildContext context) {
   return showDialog<Album>(
     context: context,
@@ -31,7 +28,6 @@ class _DialogoNuevoAlbumState extends State<_DialogoNuevoAlbum> {
 
   bool _guardando = false;
 
-  /// Error que regresa el repositorio (por ejemplo, un nombre repetido).
   String? _errorAlGuardar;
 
   @override
@@ -54,7 +50,6 @@ class _DialogoNuevoAlbumState extends State<_DialogoNuevoAlbum> {
           );
       if (mounted) Navigator.pop(context, album);
     } on AppException catch (e) {
-      // El diálogo sigue abierto para que el usuario corrija el nombre.
       if (!mounted) return;
       setState(() {
         _guardando = false;
@@ -83,7 +78,6 @@ class _DialogoNuevoAlbumState extends State<_DialogoNuevoAlbum> {
                 errorText: _errorAlGuardar,
               ),
               validator: validarNombreAlbum,
-              // Al corregir el nombre se quita el error anterior.
               onChanged: (_) {
                 if (_errorAlGuardar != null) setState(() => _errorAlGuardar = null);
               },

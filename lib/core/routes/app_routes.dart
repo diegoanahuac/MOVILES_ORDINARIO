@@ -1,3 +1,5 @@
+// Rutas con nombre de la app: crea cada pantalla, sus transiciones y avisa cuando se vuelve a una.
+
 import 'package:flutter/material.dart';
 
 import '../../presentation/screens/acerca_screen.dart';
@@ -13,7 +15,6 @@ import '../../presentation/screens/lista_entradas_screen.dart';
 import '../../presentation/screens/mapa_entradas_screen.dart';
 import '../../presentation/screens/nueva_entrada_screen.dart';
 
-/// Rutas con nombre de la aplicación y su fábrica de pantallas.
 abstract final class AppRoutes {
   static const bloqueo = '/';
   static const lista = '/entradas';
@@ -28,12 +29,8 @@ abstract final class AppRoutes {
   static const explorarDetalle = '/explorar/detalle';
   static const bitacora = '/bitacora';
 
-  /// Pantallas de primer nivel que se abren desde el Drawer.
   static const delDrawer = {lista, albumes, explorar, mapa, ajustes, acerca};
 
-  /// Observa la navegación para avisar a una pantalla cuando se vuelve a ver
-  /// (por ejemplo, la lista recarga al regresar desde el Drawer). Sólo cuenta
-  /// pantallas completas (PageRoute), no diálogos ni menús.
   static final observador = RouteObserver<PageRoute<dynamic>>();
 
   static Route<dynamic> generar(RouteSettings settings) {
@@ -48,7 +45,6 @@ abstract final class AppRoutes {
         return MaterialPageRoute(
             settings: settings, builder: (_) => DetalleEntradaScreen(id: id));
       case nueva:
-        // Se abre desde abajo, como un formulario modal de iOS.
         return MaterialPageRoute(
             settings: settings,
             fullscreenDialog: true,
@@ -69,7 +65,6 @@ abstract final class AppRoutes {
       case explorar:
         return _fade(settings, const ExplorarScreen());
       case explorarDetalle:
-        // El argumento es el id de la huella en el servidor.
         final id = settings.arguments;
         if (id is! int) return _error(settings, 'Falta el id de la huella');
         return MaterialPageRoute(
@@ -82,7 +77,6 @@ abstract final class AppRoutes {
     }
   }
 
-  /// Transición de desvanecimiento para pantallas de primer nivel.
   static PageRouteBuilder<dynamic> _fade(RouteSettings s, Widget w) =>
       PageRouteBuilder(
         settings: s,
@@ -101,11 +95,9 @@ abstract final class AppRoutes {
         ),
       );
 
-  /// Navega a una pantalla del Drawer sin apilar pantallas repetidas: la pila
-  /// queda siempre como [lista] o [lista, otra].
   static void irDesdeDrawer(BuildContext context, String ruta) {
     final actual = ModalRoute.of(context)?.settings.name;
-    Navigator.pop(context); // Cierra el Drawer.
+    Navigator.pop(context);
     if (ruta == actual) return;
     if (ruta == lista) {
       Navigator.popUntil(context, (r) => r.settings.name == lista);

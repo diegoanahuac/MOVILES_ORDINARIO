@@ -1,4 +1,4 @@
-"""POST /usuarios: registrar o recuperar un alias."""
+"""Endpoint POST /usuarios: registrar o recuperar un alias."""
 
 from fastapi import APIRouter, Response, status
 

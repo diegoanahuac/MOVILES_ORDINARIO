@@ -1,4 +1,4 @@
-"""POST /usuarios (RN09)."""
+"""Pruebas de POST /usuarios: registrar o recuperar un alias (RN09)."""
 
 import threading
 
@@ -33,7 +33,6 @@ def test_alias_no_distingue_mayusculas(cliente: TestClient) -> None:
     respuesta = cliente.post("/usuarios", json={"alias": "RODRIGO"})
 
     assert respuesta.status_code == 200
-    # Se devuelve el registro original, con el alias como se escribió la primera vez.
     assert respuesta.json() == primero
     assert respuesta.json()["alias"] == "Rodrigo"
 
@@ -79,15 +78,10 @@ def test_alias_que_no_es_texto_devuelve_422(cliente: TestClient) -> None:
     assert respuesta.json()["errores"][0] == {"campo": "alias", "mensaje": "debe ser texto"}
 
 
-# ----------------------------------------------------------------------------
-# RN09 con peticiones simultáneas
-# ----------------------------------------------------------------------------
 def test_registro_simultaneo_del_mismo_alias_devuelve_200(
     cliente: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     primero = cliente.post("/usuarios", json={"alias": "enrique"}).json()
-    # Simula que la otra petición guardó el alias justo después de la consulta:
-    # la primera búsqueda dice "no existe" y el INSERT choca con el índice único.
     buscar_original = servicio_usuarios.buscar_por_alias
     llamadas: list[str] = []
 
@@ -99,7 +93,7 @@ def test_registro_simultaneo_del_mismo_alias_devuelve_200(
 
     respuesta = cliente.post("/usuarios", json={"alias": "ENRIQUE"})
 
-    assert len(llamadas) == 2  # sí pasó por el choque con el índice único
+    assert len(llamadas) == 2
     assert respuesta.status_code == 200
     assert respuesta.json() == primero
 
@@ -109,7 +103,7 @@ def test_ocho_registros_a_la_vez_del_mismo_alias(cliente: TestClient) -> None:
     respuestas: list = []
 
     def registrar() -> None:
-        barrera.wait()  # todos salen al mismo tiempo
+        barrera.wait()
         respuestas.append(cliente.post("/usuarios", json={"alias": "carrera"}))
 
     hilos = [threading.Thread(target=registrar) for _ in range(8)]

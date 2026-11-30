@@ -1,3 +1,5 @@
+// Muestra la foto guardada de una entrada; resuelve la ruta del archivo con un FutureBuilder.
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -5,8 +7,6 @@ import 'package:flutter/material.dart';
 import '../../core/dependencias.dart';
 import '../../core/theme/app_theme.dart';
 
-/// Muestra la foto guardada de una entrada. Resuelve la ruta del archivo de
-/// forma asíncrona con un FutureBuilder.
 class FotoEntrada extends StatelessWidget {
   const FotoEntrada({super.key, required this.nombre, this.fit = BoxFit.cover});
 

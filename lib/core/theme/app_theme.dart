@@ -1,12 +1,12 @@
+// Paleta de colores y tema visual de la app (tonos tierra, como un cuaderno de viaje).
+
 import 'package:flutter/material.dart';
 
-/// Paleta y tema de la app: tonos tierra cálidos, como un cuaderno de viaje.
 abstract final class AppTheme {
   static const terracota = Color(0xFFB85C38);
   static const arena = Color(0xFFF6EFE6);
   static const tinta = Color(0xFF2E2A27);
 
-  /// Fondo de las fotos mientras cargan o cuando no hay foto.
   static const fondoFoto = Color(0xFFE9DFD3);
 
   static ThemeData claro() {

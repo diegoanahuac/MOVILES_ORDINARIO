@@ -1,9 +1,10 @@
+// Pantalla Acerca de: información de la app y del equipo, con las iniciales de cada integrante.
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../widgets/app_drawer.dart';
 
-/// Información de la app y del equipo.
 class AcercaScreen extends StatelessWidget {
   const AcercaScreen({super.key});
 
@@ -72,11 +73,9 @@ class AcercaScreen extends StatelessWidget {
     );
   }
 
-  /// Inicial del nombre y del primer apellido: "Diego Kamil Olea Ruiz" -> "DO".
   static String _iniciales(String nombre) {
     final partes = nombre.split(' ').where((p) => p.isNotEmpty).toList();
     if (partes.length < 3) return partes.map((p) => p[0]).join();
-    // Con dos apellidos, el primero es la penúltima palabra.
     return '${partes.first[0]}${partes[partes.length - 2][0]}';
   }
 }

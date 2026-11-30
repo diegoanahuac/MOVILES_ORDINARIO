@@ -1,9 +1,9 @@
+// Ícono y color de cada estado de envío al servidor (local, pendiente, sincronizada o error).
+
 import 'package:flutter/material.dart';
 
 import '../../domain/models/entrada_diario.dart';
 
-/// Ícono y color sugeridos para cada [EstadoSync]. Viven en la capa de
-/// presentación porque el dominio no depende de Flutter.
 extension EstadoSyncVisual on EstadoSync {
   IconData get icono => switch (this) {
         EstadoSync.local => Icons.lock_outline,
@@ -20,7 +20,6 @@ extension EstadoSyncVisual on EstadoSync {
       };
 }
 
-/// Ícono pequeño con el estado de envío y su descripción al mantenerlo presionado.
 class IconoEstadoSync extends StatelessWidget {
   const IconoEstadoSync({super.key, required this.estado, this.tamano = 16});
 

@@ -1,3 +1,4 @@
+// Pruebas de la exportación a CSV y JSON (RF11) y de la bitácora de sincronización (RF12).
 import 'dart:convert';
 import 'dart:io';
 
@@ -53,7 +54,7 @@ void main() {
 
       expect(archivo.path, matches(RegExp(r'exportaciones/huellas_\d{8}\.csv$')));
       final bytes = await archivo.readAsBytes();
-      expect(bytes.sublist(0, 3), [0xEF, 0xBB, 0xBF]); // BOM de UTF-8 para Excel
+      expect(bytes.sublist(0, 3), [0xEF, 0xBB, 0xBF]);
       final texto = utf8.decode(bytes.sublist(3));
       final lineas = texto.split('\r\n');
       expect(lineas.first, ExportServiceArchivos.encabezadosCsv.join(','));
@@ -62,7 +63,6 @@ void main() {
       expect(texto, contains('"Viaje, 2026"'));
       expect(texto, contains('playa; amigos'));
       expect(texto, contains('Mañana tranquila'));
-      // Encabezado + 2 entradas + línea vacía final.
       expect(lineas, hasLength(4));
     });
 
@@ -73,7 +73,7 @@ void main() {
 
       expect(archivo.path, matches(RegExp(r'exportaciones/huellas_\d{8}\.json$')));
       final texto = await archivo.readAsString();
-      expect(texto, contains('\n  {')); // con sangría
+      expect(texto, contains('\n  {'));
       final lista = jsonDecode(texto) as List<dynamic>;
       expect(lista, hasLength(2));
       final primera = lista.first as Map<String, dynamic>;

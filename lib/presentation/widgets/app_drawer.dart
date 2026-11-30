@@ -1,9 +1,10 @@
+// Menú lateral común a las pantallas de primer nivel.
+
 import 'package:flutter/material.dart';
 
 import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
 
-/// Menú lateral común a las pantallas de primer nivel.
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
 
@@ -28,8 +29,6 @@ class AppDrawer extends StatelessWidget {
               child: Row(children: [
                 Icon(Icons.auto_stories, color: AppTheme.terracota, size: 36),
                 SizedBox(width: 12),
-                // Expanded: con letra grande (accesibilidad) el subtítulo baja
-                // de renglón en lugar de salirse del menú.
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('Huellas',

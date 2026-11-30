@@ -42,8 +42,6 @@ def subir_foto(
         int | None, Query(ge=1, le=ID_MAXIMO, description="Id de quien sube la foto (opcional).")
     ] = None,
 ) -> HuellaSalida:
-    # Se lee como máximo 1 byte más que el límite: basta para saber si se pasa
-    # sin cargar en memoria un archivo enorme.
     contenido = archivo.file.read(configuracion.TAMANO_MAX_FOTO + 1)
     huella = servicio.guardar_foto(db, huella_id, usuario_id, contenido)
     return HuellaSalida.desde_modelo(huella, request)
@@ -51,15 +49,13 @@ def subir_foto(
 
 @router.get(
     "/fotos/{archivo}",
-    name="descargar_foto",  # HuellaSalida.desde_modelo usa este nombre para armar foto_url
+    name="descargar_foto",
     response_class=FileResponse,
     summary="Descargar una foto",
     description="Devuelve la imagen JPEG. Sólo se aceptan nombres `<uuid>.jpg`.",
     responses={
         200: {"content": {"image/jpeg": {}}, "description": "La imagen JPEG"},
         404: {"model": ErrorRespuesta, "description": "No existe la foto"},
-        # FastAPI documenta un 422 en inglés por omisión en toda ruta con parámetros;
-        # se reemplaza por la forma real de nuestros errores.
         422: {"model": ErrorValidacion, "description": "Datos inválidos"},
     },
 )

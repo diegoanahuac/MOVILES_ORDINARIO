@@ -1,58 +1,39 @@
+// Modelo inmutable de una entrada del diario, su conversión a/desde SQLite y los estados de ánimo y envío.
+
 import 'etiqueta.dart';
 
-/// Modelo de dominio: una entrada del diario.
-///
-/// Es inmutable y no depende de Flutter ni de SQLite. La capa de datos lo
-/// convierte a/desde un mapa (columnas de SQLite) con [toMap] y
-/// [EntradaDiario.fromMap].
 class EntradaDiario {
   final int? id;
 
-  /// Identificador único generado en el teléfono (UUID v4). El servidor lo usa
-  /// para no registrar dos veces la misma entrada (RN13).
   final String uuid;
 
   final String titulo;
   final String contenido;
   final DateTime fecha;
 
-  /// Nombre del archivo de la foto dentro de la carpeta de documentos de la app.
-  /// Se guarda sólo el nombre (no la ruta completa) porque en iOS la ruta del
-  /// contenedor cambia entre instalaciones y actualizaciones.
   final String? foto;
 
   final double? latitud;
   final double? longitud;
 
-  /// Precisión del GPS en metros al momento de guardar.
   final double? precision;
 
   final EstadoAnimo animo;
 
-  /// Indica si el texto se dictó (total o parcialmente) con el micrófono.
   final bool dictado;
 
-  /// Calificación del día, de 1 a 10 (RN02).
   final int calificacion;
 
-  /// Si el usuario activó "Compartir esta huella". Sólo estas entradas salen
-  /// del teléfono (RN04, RNF03).
   final bool compartida;
 
-  /// Álbum al que pertenece, o null si está "sin álbum".
   final int? albumId;
 
-  /// En qué va el envío al servidor (sólo importa si [compartida] es true).
   final EstadoSync estadoSync;
 
-  /// Id de la huella en el servidor, cuando ya se registró.
   final int? remoteId;
 
-  /// Cuántas veces seguidas ha fallado el envío (RN06).
   final int intentosSync;
 
-  /// Etiquetas de la entrada. No es una columna de `entradas`: vive en la
-  /// tabla de relación `entrada_etiquetas` y la llena el repositorio.
   final List<Etiqueta> etiquetas;
 
   const EntradaDiario({
@@ -79,11 +60,8 @@ class EntradaDiario {
   bool get tieneUbicacion => latitud != null && longitud != null;
   bool get tieneFoto => foto != null && foto!.isNotEmpty;
 
-  /// Etiqueta única para la animación Hero entre lista y detalle.
   String get heroTag => 'foto-entrada-$id';
 
-  /// Copia la entrada cambiando sólo los campos indicados.
-  /// Nota: un campo que se pasa como null conserva su valor anterior.
   EntradaDiario copyWith({
     int? id,
     String? uuid,
@@ -125,8 +103,6 @@ class EntradaDiario {
         etiquetas: etiquetas ?? this.etiquetas,
       );
 
-  /// Serialización a mapa (columnas de la tabla `entradas`). Las etiquetas no
-  /// van aquí porque se guardan en otra tabla.
   Map<String, Object?> toMap() => {
         if (id != null) 'id': id,
         'uuid': uuid,
@@ -147,8 +123,6 @@ class EntradaDiario {
         'intentos_sync': intentosSync,
       };
 
-  /// Deserialización desde un mapa. Lanza [FormatException] si los datos
-  /// obligatorios (fecha y uuid) no tienen el formato esperado.
   factory EntradaDiario.fromMap(
     Map<String, Object?> map, {
     List<Etiqueta> etiquetas = const [],
@@ -184,8 +158,6 @@ class EntradaDiario {
   }
 }
 
-/// Cómo se sintió el usuario ese día. Sirve para filtrar y dar color a la lista.
-/// El nombre del valor (feliz, tranquilo...) es el mismo que usa el servidor.
 enum EstadoAnimo {
   feliz('Feliz', '😄'),
   tranquilo('Tranquilo', '😌'),
@@ -201,29 +173,19 @@ enum EstadoAnimo {
       .firstWhere((e) => e.name == nombre, orElse: () => EstadoAnimo.neutral);
 }
 
-/// Estado del envío de una entrada al servidor (columna `estado_sync`).
-///
-/// El ícono sugerido para cada estado está en
-/// `presentation/widgets/estado_sync_icono.dart` (el dominio no depende de
-/// Flutter); aquí sólo va un emoji, igual que en [EstadoAnimo].
 enum EstadoSync {
-  /// No se comparte: nunca sale del teléfono.
   local('Sólo en tu teléfono', '📱'),
 
-  /// Se debe enviar; todavía no se logra (sin conexión o falló menos de 3 veces).
   pendiente('Pendiente de enviar', '⏳'),
 
-  /// Ya está registrada en el servidor.
   sincronizada('Compartida', '✅'),
 
-  /// Falló 3 veces; espera a que el usuario reintente (RN06).
   error('Error al enviar', '⚠️');
 
   const EstadoSync(this.etiqueta, this.emoji);
   final String etiqueta;
   final String emoji;
 
-  /// Si conviene mostrar el botón "Reintentar".
   bool get sePuedeReintentar =>
       this == EstadoSync.pendiente || this == EstadoSync.error;
 

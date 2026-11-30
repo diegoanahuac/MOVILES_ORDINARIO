@@ -1,3 +1,5 @@
+// Bitácora de sincronización: anota en sync_log.txt cada envío o borrado en el servidor.
+
 import 'dart:io';
 
 import 'package:intl/intl.dart';
@@ -6,25 +8,18 @@ import 'package:path_provider/path_provider.dart';
 
 import '../core/errors/app_exception.dart';
 
-/// Acciones que se anotan en la bitácora.
 abstract final class AccionBitacora {
   static const enviar = 'ENVIAR';
   static const borrar = 'BORRAR';
 }
 
-/// Resultados que se anotan en la bitácora.
 abstract final class ResultadoBitacora {
   static const ok = 'OK';
   static const pendiente = 'PENDIENTE';
   static const error = 'ERROR';
 }
 
-/// Bitácora de sincronización (RF12): archivo de texto plano
-/// `<Documentos>/sync_log.txt` con una línea por cada intento de envío o de
-/// borrado en el servidor.
 abstract interface class BitacoraService {
-  /// Agrega una línea con el formato
-  /// `AAAA-MM-DD HH:MM:SS | ACCION | uuid | «título» | RESULTADO detalle`.
   Future<void> registrar({
     required String accion,
     required String uuid,
@@ -33,16 +28,12 @@ abstract interface class BitacoraService {
     String detalle = '',
   });
 
-  /// Líneas del archivo, de la más reciente a la más antigua.
   Future<List<String>> leer();
 
-  /// Borra el contenido de la bitácora.
   Future<void> limpiar();
 }
 
 class BitacoraServiceArchivo implements BitacoraService {
-  /// [carpeta] sólo se cambia en las pruebas; en la app es la carpeta de
-  /// Documentos.
   BitacoraServiceArchivo({Future<Directory> Function()? carpeta})
       : _carpeta = carpeta ?? getApplicationDocumentsDirectory;
 
@@ -52,7 +43,6 @@ class BitacoraServiceArchivo implements BitacoraService {
 
   Future<File> _archivo() async => File(p.join((await _carpeta()).path, nombreArchivo));
 
-  /// Arma una línea de la bitácora. Es estática y pura para poder probarla.
   static String formatearLinea({
     required DateTime fecha,
     required String accion,
@@ -62,7 +52,6 @@ class BitacoraServiceArchivo implements BitacoraService {
     String detalle = '',
   }) {
     final hora = DateFormat('yyyy-MM-dd HH:mm:ss').format(fecha);
-    // Un salto de línea dentro del título rompería el formato de una línea.
     final tituloLimpio = titulo.replaceAll(RegExp(r'\s+'), ' ').trim();
     final detalleLimpio = detalle.replaceAll(RegExp(r'\s+'), ' ').trim();
     final cierre = detalleLimpio.isEmpty ? resultado : '$resultado $detalleLimpio';
@@ -87,7 +76,6 @@ class BitacoraServiceArchivo implements BitacoraService {
     );
     try {
       final archivo = await _archivo();
-      // FileMode.append agrega al final sin borrar lo anterior.
       await archivo.writeAsString('$linea\n', mode: FileMode.append, flush: true);
     } on FileSystemException catch (e) {
       throw AppException('No se pudo escribir en la bitácora de sincronización.', e);

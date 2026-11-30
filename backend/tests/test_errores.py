@@ -1,4 +1,4 @@
-"""Manejadores de error de app/errores.py: siempre JSON con "detalle" en español."""
+"""Pruebas de los manejadores de error: siempre JSON con "detalle" en español."""
 
 from collections.abc import Callable, Iterator
 
@@ -11,9 +11,6 @@ from app.database import get_db
 from app.main import app
 
 
-# ----------------------------------------------------------------------------
-# Errores que genera FastAPI/Starlette por su cuenta (en inglés) -> español
-# ----------------------------------------------------------------------------
 def test_multipart_sin_boundary_responde_400_en_espanol(cliente: TestClient) -> None:
     respuesta = cliente.post(
         "/huellas/1/foto", content=b"basura", headers={"Content-Type": "multipart/form-data"}
@@ -55,12 +52,7 @@ def test_archivo_enviado_como_texto_responde_422_en_espanol(cliente: TestClient)
     }
 
 
-# ----------------------------------------------------------------------------
-# Errores de la base de datos (simulados con una sesión que falla)
-# ----------------------------------------------------------------------------
 class SesionQueFalla:
-    """Sesión falsa: cualquier consulta lanza el error indicado."""
-
     def __init__(self, error: Exception) -> None:
         self.error = error
 
@@ -122,7 +114,6 @@ def test_otro_error_de_base_responde_503_sin_trazas(
 def test_error_de_sqlalchemy_sin_causa_de_postgresql_responde_503(
     cliente: TestClient, base_que_falla: Callable[[Exception], None]
 ) -> None:
-    # Algunos errores de SQLAlchemy no vienen de PostgreSQL (no traen .orig).
     base_que_falla(SQLAlchemyError("la sesión está en un estado inválido"))
 
     respuesta = cliente.get("/salud")
@@ -134,7 +125,6 @@ def test_error_de_sqlalchemy_sin_causa_de_postgresql_responde_503(
 def test_consulta_que_tarda_demasiado_responde_503(
     cliente: TestClient, base_que_falla: Callable[[Exception], None]
 ) -> None:
-    # Lo que pasa cuando otra sesión deja una tabla bloqueada más de 5 s.
     base_que_falla(OperationalError("SELECT ...", {}, QueryCanceled("canceling statement due to statement timeout")))
 
     respuesta = cliente.get("/salud")

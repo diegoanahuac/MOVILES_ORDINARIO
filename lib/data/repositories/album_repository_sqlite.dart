@@ -1,3 +1,5 @@
+// Repositorio de álbumes con SQLite: lista con portada, crea sin repetir nombre y borra sin perder entradas.
+
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/errors/app_exception.dart';
@@ -6,7 +8,6 @@ import '../../domain/reglas/reglas_negocio.dart';
 import '../../domain/repositories/album_repository.dart';
 import '../datasources/diario_database.dart';
 
-/// Implementación del repositorio de álbumes con SQLite.
 class AlbumRepositorySqlite implements AlbumRepository {
   AlbumRepositorySqlite(this._fuente);
 
@@ -19,8 +20,6 @@ class AlbumRepositorySqlite implements AlbumRepository {
   Future<List<AlbumResumen>> obtenerResumenes() async {
     try {
       final db = await _fuente.database;
-      // LEFT JOIN para que también salgan los álbumes vacíos (cantidad 0).
-      // La portada es la foto de la entrada más reciente del álbum.
       final filas = await db.rawQuery('''
         SELECT a.id, a.nombre, a.descripcion, a.creado_en,
                COUNT(e.id) AS cantidad,
@@ -68,8 +67,6 @@ class AlbumRepositorySqlite implements AlbumRepository {
     final texto = descripcion?.trim();
     try {
       final db = await _fuente.database;
-      // El nombre es único sin distinguir mayúsculas. Se revisa en Dart porque
-      // COLLATE NOCASE de SQLite no compara bien letras con acento ("Á" y "á").
       final existentes = await obtenerTodos();
       if (existentes.any((a) => normalizarNombre(a.nombre) == normalizarNombre(limpio))) {
         throw AppException('Ya tienes un álbum llamado "$limpio".');
@@ -99,9 +96,6 @@ class AlbumRepositorySqlite implements AlbumRepository {
     try {
       final db = await _fuente.database;
       await db.transaction((txn) async {
-        // RN11: las entradas del álbum no se borran, quedan "sin álbum".
-        // La llave foránea ya tiene ON DELETE SET NULL; se hace también aquí
-        // para que la regla no dependa de cómo se creó la base.
         await txn.update(_entradas, {'album_id': null},
             where: 'album_id = ?', whereArgs: [id]);
         await txn.delete(_albumes, where: 'id = ?', whereArgs: [id]);

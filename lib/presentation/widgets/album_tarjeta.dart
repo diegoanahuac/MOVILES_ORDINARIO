@@ -1,12 +1,11 @@
+// Tarjeta de un álbum en la cuadrícula: portada, nombre, número de entradas y menú para eliminarlo.
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../domain/models/album.dart';
 import 'foto_entrada.dart';
 
-/// Tarjeta de un álbum en la cuadrícula: portada (la foto más reciente o un
-/// ícono), nombre y cuántas entradas tiene. El menú ⋮ y la pulsación larga
-/// ofrecen eliminar el álbum.
 class AlbumTarjeta extends StatelessWidget {
   const AlbumTarjeta({
     super.key,
@@ -71,7 +70,6 @@ class AlbumTarjeta extends StatelessWidget {
   }
 }
 
-/// Botón ⋮ sobre la portada, con fondo para que se vea sobre cualquier foto.
 class _MenuAlbum extends StatelessWidget {
   const _MenuAlbum({required this.alEliminar});
 

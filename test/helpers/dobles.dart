@@ -1,3 +1,4 @@
+// Dobles de prueba (servicios y repositorios falsos en memoria) y utilidades compartidas por las pruebas.
 import 'dart:io';
 
 import 'dart:ui' show Rect;
@@ -26,17 +27,11 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:uuid/uuid.dart';
 
-/// Dobles de prueba (versiones falsas de los servicios) y utilidades
-/// compartidas por las pruebas.
-
-/// Abre una base SQLite nueva en un archivo temporal de la Mac, usando
-/// sqflite_common_ffi en lugar del plugin del teléfono.
 DiarioDatabase baseDePrueba(Directory carpeta, [String nombre = 'huellas.db']) {
   sqfliteFfiInit();
   return DiarioDatabase(fabrica: databaseFactoryFfi, ruta: p.join(carpeta.path, nombre));
 }
 
-/// Entrada válida con valores por omisión; se cambian sólo los que importan.
 EntradaDiario entradaDePrueba({
   String titulo = 'Día de playa',
   DateTime? fecha,
@@ -67,7 +62,6 @@ EntradaDiario entradaDePrueba({
       remoteId: remoteId,
     );
 
-/// Cámara/galería falsa: no abre nada, sólo anota lo que se le pide.
 class MediaFalsa implements MediaService {
   final borradas = <String>[];
   final preparadas = <String>[];
@@ -90,7 +84,6 @@ class MediaFalsa implements MediaService {
   }
 }
 
-/// SharedPreferences falso en memoria.
 class PreferenciasFalsas implements PreferenciasService {
   PreferenciasFalsas({this.url = 'http://127.0.0.1:8000', this.aliasGuardado, this.id});
 
@@ -112,7 +105,6 @@ class PreferenciasFalsas implements PreferenciasService {
   Future<void> guardarUsuarioId(int? id) async => this.id = id;
 }
 
-/// Bitácora falsa: guarda las anotaciones en una lista.
 class BitacoraFalsa implements BitacoraService {
   final anotaciones = <({String accion, String uuid, String resultado, String detalle})>[];
 
@@ -133,12 +125,9 @@ class BitacoraFalsa implements BitacoraService {
   Future<void> limpiar() async => anotaciones.clear();
 }
 
-/// Servicio web falso: responde como el servidor real o falla a propósito.
 class ApiFalsa implements ApiService {
-  /// Si no es null, todas las llamadas lanzan este error (p. ej. sin conexión).
   AppException? fallarCon;
 
-  /// Si no es null, sólo registrarHuella lanza este error una vez.
   AppException? fallarRegistroUnaVez;
 
   final huellasRegistradas = <EntradaDiario>[];
@@ -147,10 +136,8 @@ class ApiFalsa implements ApiService {
   final aliasRegistrados = <String>[];
   int _siguienteId = 100;
 
-  /// Huellas que "tiene" el servidor para Explorar (GET /huellas).
   final huellasServidor = <HuellaCompartida>[];
 
-  /// Cuántas veces se llamó a listarHuellas (para revisar "Reintentar").
   int llamadasListar = 0;
 
   void _quizaFallar() {
@@ -240,16 +227,12 @@ class ApiFalsa implements ApiService {
       );
 }
 
-/// Servicio web que, al registrar una huella, falla con un error que NO es
-/// AppException (como la HandshakeException de escribir https:// para un
-/// servidor que sólo habla HTTP). Sirve para revisar que la app no se atore.
 class ApiQueRevienta extends ApiFalsa {
   @override
   Future<HuellaCompartida> registrarHuella(EntradaDiario entrada, int usuarioId) async =>
       throw const HandshakeException('WRONG_VERSION_NUMBER');
 }
 
-/// Huella del servidor con valores por omisión (para Explorar).
 HuellaCompartida huellaDePrueba({
   int id = 1,
   String titulo = 'Atardecer en Progreso',
@@ -272,11 +255,6 @@ HuellaCompartida huellaDePrueba({
       creadoEn: DateTime(2026, 11, 26),
     );
 
-// ---------------------------------------------------------------------------
-// Dobles en memoria para las pruebas de pantallas (sin SQLite ni plugins).
-// ---------------------------------------------------------------------------
-
-/// Etiquetas en una lista; no se repiten sin distinguir mayúsculas (RN10).
 class EtiquetasEnMemoria implements EtiquetaRepository {
   final etiquetas = <Etiqueta>[];
 
@@ -295,7 +273,6 @@ class EtiquetasEnMemoria implements EtiquetaRepository {
   }
 }
 
-/// Entradas del diario en una lista.
 class DiarioEnMemoria implements DiarioRepository {
   DiarioEnMemoria([EtiquetasEnMemoria? etiquetas]) : _etiquetas = etiquetas ?? EtiquetasEnMemoria();
 
@@ -318,7 +295,6 @@ class DiarioEnMemoria implements DiarioRepository {
     final anterior = entradas.where((e) => e.id == entrada.id).firstOrNull;
     final guardada = entrada.copyWith(
       id: entrada.id ?? _siguienteId++,
-      // Sin lista se conservan las etiquetas que ya tenía (como en SQLite).
       etiquetas: etiquetaIds == null
           ? (anterior?.etiquetas ?? const [])
           : [
@@ -367,7 +343,6 @@ class DiarioEnMemoria implements DiarioRepository {
   }
 }
 
-/// Álbumes en una lista; el nombre no se repite sin distinguir mayúsculas.
 class AlbumesEnMemoria implements AlbumRepository {
   final albumes = <Album>[];
 
@@ -393,7 +368,6 @@ class AlbumesEnMemoria implements AlbumRepository {
   Future<void> eliminar(int id) async => albumes.removeWhere((a) => a.id == id);
 }
 
-/// Micrófono falso: nunca escucha.
 class VozFalsa implements SpeechService {
   @override
   bool get escuchando => false;
@@ -409,7 +383,6 @@ class VozFalsa implements SpeechService {
   Future<void> detener() async {}
 }
 
-/// GPS falso: siempre está en Mérida (o falla si se pide).
 class UbicacionFalsa implements LocationService {
   AppException? fallarCon;
 
@@ -423,7 +396,6 @@ class UbicacionFalsa implements LocationService {
   Future<void> abrirEnGoogleMaps(double latitud, double longitud) async {}
 }
 
-/// Face ID falso: disponible y siempre acepta.
 class AuthFalsa implements AuthService {
   bool activo = false;
 
@@ -437,7 +409,6 @@ class AuthFalsa implements AuthService {
   Future<bool> disponible() async => true;
 }
 
-/// Exportación falsa: no escribe archivos ni abre la hoja de compartir.
 class ExportFalso implements ExportService {
   final compartidos = <File>[];
 
@@ -453,8 +424,6 @@ class ExportFalso implements ExportService {
   Future<void> compartirArchivo(File archivo, {Rect? origen}) async => compartidos.add(archivo);
 }
 
-/// Arma unas [Dependencias] completas con dobles en memoria. Se pasan sólo
-/// los dobles que la prueba quiere revisar; los demás se crean aquí.
 Dependencias dependenciasDePrueba({
   DiarioRepository? diario,
   AlbumRepository? albumes,

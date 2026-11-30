@@ -1,3 +1,4 @@
+// Graba el video 1 en el simulador: recorre la app escena por escena según el guion de los videos.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -35,32 +36,6 @@ import 'package:uuid/uuid.dart';
 
 import 'demo_fotos.dart';
 
-/// Video 1 de Huellas 2.0 (funcionamiento de la app), grabado en el simulador.
-///
-/// Hace en la app lo que dice «En pantalla» en las escenas 1 a 12 de la
-/// sección 2 de docs/proyecto_final/GUION_VIDEOS.md, en orden y a ritmo de
-/// persona. Antes y después de cada escena imprime
-/// `VIDEO_ESCENA_INICIO n <µs>` y `VIDEO_ESCENA_FIN n <µs>` (hora de la Mac en
-/// microsegundos: el simulador usa el mismo reloj) con 1.2 s de pantalla quieta
-/// al principio y al final, para cortar el video escena por escena.
-///
-/// Lo corre entrega/video_build/v1/orquestador.py, que además graba la
-/// pantalla con `simctl io recordVideo` y apaga y prende el servidor de verdad
-/// cuando la prueba imprime `VIDEO_ACCION apagar_servidor` y
-/// `VIDEO_ACCION prender_servidor` (escenas 9 a 11). La prueba espera a que el
-/// servidor esté en el estado pedido (consultando /salud) antes de seguir.
-///
-/// Igual que integration_test/recorrido_app_test.dart (de donde vienen los
-/// ayudantes), se usan la base SQLite real, el GPS real del simulador y el
-/// servidor real; sólo se simulan la galería, el dictado, Face ID (aquí se
-/// "aprueba" al empezar la escena 2, como Features > Face ID > Matching Face)
-/// y la hoja de compartir de iOS, que es nativa y la prueba no puede cerrar:
-/// sólo se abre de verdad en un tramo aparte al final (`VIDEO_TRAMO_INICIO
-/// hoja`), que el montaje intercala en la escena 12.
-///
-/// Encima de la app se dibuja un círculo donde se toca o se señala algo, para
-/// que en el video se vea qué se toca.
-
 const urlServidor = 'http://127.0.0.1:8000';
 const aliasDemo = 'diego';
 const albumViaje = 'Viaje a Valladolid';
@@ -71,17 +46,10 @@ const textoNueva = 'Nadamos en el cenote Zací. El agua estaba fresca y después
 const tituloSinConexion = 'Cena en el parque principal';
 const textoSinConexion = 'Marquesitas frente a la catedral de San Servasio.';
 
-/// Huella de @rodrigo sembrada en el servidor (escena 8).
 const tituloAjena = 'Atardecer en el malecón de Progreso';
 
-/// Tooltip del botón del Drawer en español de México (flutter_localizations).
 const menuDrawer = 'Abrir menú de navegación';
 
-// ---------------------------------------------------------------------------
-// Dobles (copiados de recorrido_app_test.dart; AuthDemo espera a la escena 2)
-// ---------------------------------------------------------------------------
-
-/// Galería simulada: escribe una foto de demostración en Documentos/fotos.
 class MediaDemo extends MediaServiceImagePicker {
   MediaDemo(this.fotos);
   final List<String> fotos;
@@ -90,7 +58,6 @@ class MediaDemo extends MediaServiceImagePicker {
   @override
   Future<String?> tomarFoto(OrigenFoto origen) => guardarFoto(fotos[_i++ % fotos.length]);
 
-  /// Guarda una foto concreta (para las entradas de ejemplo).
   Future<String> guardarFoto(String base64) async {
     final docs = await getApplicationDocumentsDirectory();
     final nombre = 'demo_${DateTime.now().microsecondsSinceEpoch}.jpg';
@@ -101,7 +68,6 @@ class MediaDemo extends MediaServiceImagePicker {
   }
 }
 
-/// Dictado simulado (en este video sólo se señala el botón del micrófono).
 class VozDemo implements SpeechService {
   bool _escuchando = false;
   void Function()? _fin;
@@ -126,9 +92,6 @@ class VozDemo implements SpeechService {
   }
 }
 
-/// Face ID simulado: deja pasar cuando la prueba completa [permiso] (al
-/// empezar la escena 2). Mientras tanto se ve la pantalla de bloqueo
-/// esperando, como con Face ID en el simulador antes de "Matching Face".
 class AuthDemo implements AuthService {
   final permiso = Completer<void>();
 
@@ -146,8 +109,6 @@ class AuthDemo implements AuthService {
   Future<bool> disponible() async => true;
 }
 
-/// GPS real del simulador con una pausa antes de pedir la posición, para que
-/// "Obteniendo tu ubicación GPS…" se alcance a ver en el video.
 class GpsConPausa extends LocationServiceGeolocator {
   @override
   Future<Ubicacion> obtenerActual() async {
@@ -156,8 +117,6 @@ class GpsConPausa extends LocationServiceGeolocator {
   }
 }
 
-/// Exportación real a archivos. La hoja de compartir de iOS sólo se abre de
-/// verdad cuando [hojaReal] es true (tramo final, ver arriba).
 class ExportDemo implements ExportService {
   final _real = ExportServiceArchivos();
   bool hojaReal = false;
@@ -176,22 +135,16 @@ class ExportDemo implements ExportService {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Círculo de toques para el video
-// ---------------------------------------------------------------------------
-
 class _Toque {
   _Toque(this.posicion, this.inicio, {this.zona});
   Offset posicion;
   final Duration inicio;
   Duration? fin;
 
-  /// Si es una señal: el área que se señala (si no, es un toque).
   final Rect? zona;
   bool get senal => zona != null;
 }
 
-/// Toques y señales que se dibujan encima de la app.
 class Toques extends ChangeNotifier {
   final _reloj = Stopwatch()..start();
   final _porPuntero = <int, _Toque>{};
@@ -216,13 +169,11 @@ class Toques extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Un contorno que se queda [duracion] alrededor de [zona] sin tocar nada.
   void senalar(Rect zona, Duration duracion) {
     lista.add(_Toque(zona.center, ahora, zona: zona)..fin = ahora + duracion);
     notifyListeners();
   }
 
-  /// Quita los que ya se desvanecieron. Devuelve true si queda alguno.
   bool limpiar() {
     lista.removeWhere((x) => x.fin != null && ahora - x.fin! > const Duration(milliseconds: 500));
     return lista.isNotEmpty;
@@ -300,7 +251,6 @@ class _PintorDeToques extends CustomPainter {
       final a = aparecer * desaparecer;
       if (a <= 0) continue;
       if (x.senal) {
-        // Contorno redondeado que late despacio alrededor de lo señalado: "aquí".
         final z = x.zona!;
         final margen = 7 + 2.5 * math.sin(desde * 2 * math.pi / 1.1);
         final ancho = math.max(z.width, 34.0) + 2 * margen;
@@ -332,33 +282,22 @@ class _PintorDeToques extends CustomPainter {
   bool shouldRepaint(_PintorDeToques oldDelegate) => true;
 }
 
-// ---------------------------------------------------------------------------
-
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  // Dibuja todos los cuadros que pide la app (no sólo los de pump): así el
-  // video muestra las animaciones completas.
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
-  // Los toques de la prueba se envían como si vinieran de la pantalla (ver
-  // nuevoGesto): así el binding no dibuja su cruz de depuración en el video.
   binding.shouldPropagateDevicePointerEvents = true;
 
   final toques = Toques();
   var siguientePuntero = 100;
 
-  /// Un dedo nuevo. Sus eventos entran como eventos del dispositivo (con la
-  /// misma posición lógica, la vista no está escalada) en lugar de "eventos de
-  /// prueba", que LiveTestWidgetsFlutterBinding marca con una cruz de colores.
   TestGesture nuevoGesto() => TestGesture(
         pointer: siguientePuntero++,
         dispatcher: (evento) async =>
             binding.handlePointerEventForSource(evento, source: TestBindingEventSource.device),
       );
 
-  /// Marca para el orquestador, con la hora de la Mac en microsegundos.
   void marca(String texto) => debugPrint('$texto ${DateTime.now().microsecondsSinceEpoch}');
 
-  /// Deja correr la app [segundos] (tiempo real) dibujando cuadros.
   Future<void> esperar(WidgetTester t, [double segundos = 1.0]) async {
     final reloj = Stopwatch()..start();
     final total = Duration(microseconds: (segundos * 1e6).round());
@@ -368,7 +307,6 @@ void main() {
     }
   }
 
-  /// Espera a que aparezca [finder] (máximo [segundos]).
   Future<void> esperarA(WidgetTester t, Finder finder, {double segundos = 20}) async {
     final limite = DateTime.now().add(Duration(milliseconds: (segundos * 1000).round()));
     while (DateTime.now().isBefore(limite)) {
@@ -378,7 +316,6 @@ void main() {
     fail('No apareció a tiempo: $finder');
   }
 
-  /// Espera a que se vaya [finder] (máximo [segundos]).
   Future<void> esperarQueSeVaya(WidgetTester t, Finder finder, {double segundos = 10}) async {
     final limite = DateTime.now().add(Duration(milliseconds: (segundos * 1000).round()));
     while (DateTime.now().isBefore(limite)) {
@@ -388,10 +325,8 @@ void main() {
     fail('No se fue a tiempo: $finder');
   }
 
-  /// Espera a que se oculten los avisos (SnackBar) que se cierran solos.
   Future<void> sinAvisos(WidgetTester t) => esperarQueSeVaya(t, find.byType(SnackBar));
 
-  /// Desplaza lo mínimo para que [f] se vea (no hace nada si ya se ve).
   Future<void> mostrar(WidgetTester t, Finder f) async {
     if (f.evaluate().isEmpty) {
       await t.scrollUntilVisible(f, 250, scrollable: find.byType(Scrollable).first);
@@ -419,7 +354,6 @@ void main() {
     }
   }
 
-  /// Toca [f] como una persona: dedo abajo, 0.1 s, dedo arriba.
   Future<void> tocar(WidgetTester t, Finder f, {double despues = 1.0}) async {
     await mostrar(t, f);
     final gesto = nuevoGesto();
@@ -429,7 +363,6 @@ void main() {
     await esperar(t, despues);
   }
 
-  /// Señala [f] con un anillo (sin tocarlo) durante [segundos].
   Future<void> senalar(WidgetTester t, Finder f, {double segundos = 1.4}) async {
     await mostrar(t, f);
     toques.senalar(t.getRect(f), Duration(milliseconds: (segundos * 1000).round()));
@@ -438,12 +371,9 @@ void main() {
 
   void cerrarTeclado() => FocusManager.instance.primaryFocus?.unfocus();
 
-  /// Escribe [texto] letra por letra en [campo].
   Future<void> escribir(WidgetTester t, Finder campo, String texto,
       {bool cerrar = true, int ms = 70}) async {
     await mostrar(t, campo);
-    // Se toca el campo como una persona (también abre el teclado de iOS). Si
-    // ya tiene el foco no se vuelve a tocar: iOS mostraría su menú de edición.
     final editable = t.widget<EditableText>(
         find.descendant(of: campo, matching: find.byType(EditableText)).first);
     if (!editable.focusNode.hasFocus) await tocar(t, campo, despues: 0.7);
@@ -462,10 +392,6 @@ void main() {
       .state<ScrollableState>(find.descendant(of: lista, matching: find.byType(Scrollable)).first)
       .position;
 
-  /// Arrastra el contenido de [lista] [dy] píxeles (negativo = hacia arriba)
-  /// con el dedo: arranca rápido (así no alcanza a "tocar" lo que hay debajo)
-  /// y frena suave, sin impulso al soltar, con un cuadro cada ~16 ms. El dedo
-  /// va pegado al borde derecho, fuera de mapas, tarjetas y botones.
   Future<void> deslizar(WidgetTester t, Finder lista, double dy, {double segundos = 1.2}) async {
     final rect = t.getRect(lista.first);
     final maximo = rect.height - 150;
@@ -494,7 +420,6 @@ void main() {
     await esperar(t, 0.6);
   }
 
-  /// Desliza [lista] hasta el final (con el rebote de iOS al llegar).
   Future<void> alFinal(WidgetTester t, Finder lista, {double segundos = 1.4}) async {
     for (var i = 0; i < 3; i++) {
       final pos = posicion(t, lista);
@@ -504,20 +429,17 @@ void main() {
     }
   }
 
-  /// Abre el Drawer y elige [opcion].
   Future<void> irA(WidgetTester t, String opcion) async {
     await tocar(t, find.byTooltip(menuDrawer), despues: 1.0);
     await tocar(t, find.descendant(of: find.byType(Drawer), matching: find.text(opcion)),
         despues: 1.3);
   }
 
-  /// Botón de regresar de la barra superior ("Atrás" en español).
   Future<void> atras(WidgetTester t, {double despues = 1.0}) =>
       tocar(t, find.byTooltip('Atrás'), despues: despues);
 
   Finder campo(String etiqueta) => find.widgetWithText(TextFormField, etiqueta);
 
-  /// ¿Responde /salud del servidor de la demo?
   Future<bool> servidorArriba() async {
     final cliente = http.Client();
     try {
@@ -532,7 +454,6 @@ void main() {
     }
   }
 
-  /// Espera (dibujando cuadros) a que el servidor esté [arriba] o abajo.
   Future<void> esperarServidor(WidgetTester t, {required bool arriba, double segundos = 60}) async {
     final limite = DateTime.now().add(Duration(milliseconds: (segundos * 1000).round()));
     while (DateTime.now().isBefore(limite)) {
@@ -561,10 +482,10 @@ void main() {
       etiquetas: etiquetas,
       media: media,
       voz: VozDemo(),
-      ubicacion: GpsConPausa(), // GPS real del simulador
+      ubicacion: GpsConPausa(),
       auth: auth,
       preferencias: preferencias,
-      api: api, // servicio web real
+      api: api,
       sync: sync,
       bitacora: bitacora,
       exportacion: exportacion,
@@ -576,7 +497,6 @@ void main() {
     Future<EntradaDiario> entradaLocal(String titulo) async =>
         (await repo.obtenerTodas()).firstWhere((e) => e.titulo == titulo);
 
-    /// Una escena: marca, 1.2 s quieta, lo que pasa, 1.2 s quieta, marca.
     Future<void> escena(int n, Future<void> Function() cuerpo) async {
       marca('VIDEO_ESCENA_INICIO $n');
       await esperar(t, 1.2);
@@ -590,13 +510,10 @@ void main() {
     await esperarA(t, find.text('Tu diario es privado.'));
     await esperar(t, 1.5);
 
-    // 1 · Presentación: pantalla de bloqueo con Face ID esperando.
     await escena(1, () async {
       await esperar(t, 15.5);
     });
 
-    // 2 · Bloqueo y menú: Face ID aprueba (Matching Face), Mis entradas con
-    // sus filtros y el menú lateral abierto.
     await escena(2, () async {
       auth.permiso.complete();
       await esperarA(t, find.text('Zona arqueológica de Ek Balam'));
@@ -607,7 +524,6 @@ void main() {
       await tocar(t, find.byTooltip(menuDrawer), despues: 3.6);
     });
 
-    // 3 · Ajustes: URL del servidor, alias, Guardar y registrar, Probar conexión.
     await escena(3, () async {
       await tocar(t, find.descendant(of: find.byType(Drawer), matching: find.text('Ajustes')),
           despues: 1.4);
@@ -630,8 +546,6 @@ void main() {
       await sinAvisos(t);
     });
 
-    // 4 · Nueva entrada: errores en rojo, foto de la galería, título y texto,
-    // micrófono, ánimo, calificación y fecha.
     final hoy = DateTime.now();
     final ayer = hoy.subtract(const Duration(days: 1));
     await escena(4, () async {
@@ -657,7 +571,6 @@ void main() {
       if (ayer.month != hoy.month) {
         await tocar(t, find.byTooltip('Mes anterior'), despues: 1.0);
       } else {
-        // El mes actual es el último: la flecha al mes siguiente está apagada.
         await senalar(t, find.descendant(of: calendario, matching: find.byIcon(Icons.chevron_right)));
       }
       await tocar(t, find.descendant(of: calendario, matching: find.text('${ayer.day}')).last,
@@ -665,7 +578,6 @@ void main() {
       await tocar(t, find.text('Aceptar'), despues: 1.0);
     });
 
-    // 5 · Álbum nuevo, etiquetas, Compartir y Guardar (GPS) -> Huella compartida.
     await escena(5, () async {
       await tocar(t, find.text('Sin álbum'), despues: 1.0);
       await tocar(t, find.text('Nuevo álbum…').last, despues: 1.2);
@@ -697,7 +609,6 @@ void main() {
       debugPrint('VIDEO_DATO huella_nueva remoteId=${nueva.remoteId}');
     });
 
-    // 6 · Detalle: foto, chips, tarjeta "Compartida" y el mapa.
     await escena(6, () async {
       await tocar(t, find.text(tituloNueva), despues: 1.0);
       await esperarA(t, find.text('Otras personas pueden verla en Explorar.'));
@@ -706,12 +617,10 @@ void main() {
       await esperar(t, 0.4);
       await alFinal(t, find.byType(CustomScrollView), segundos: 1.4);
       await esperarA(t, find.text('Abrir en Google Maps'));
-      await esperar(t, 3.0); // mosaicos del mapa
+      await esperar(t, 3.0);
       await senalar(t, find.text('Abrir en Google Maps'));
     });
 
-    // 7 · Álbumes: cuatro tarjetas, abrir Viaje a Valladolid y el aviso de
-    // eliminar un álbum (Cancelar).
     await escena(7, () async {
       await atras(t);
       await irA(t, 'Álbumes');
@@ -731,17 +640,15 @@ void main() {
       await tocar(t, find.text('Cancelar'), despues: 0.6);
     });
 
-    // 8 · Explorar: "Tuya", deslizar, filtro Feliz y Todas, huella de @rodrigo.
     await escena(8, () async {
       await irA(t, 'Explorar');
       await esperarA(t, find.text(tituloNueva));
-      await esperar(t, 2.2); // fotos del servidor
+      await esperar(t, 2.2);
       final tarjetaNueva = find.ancestor(of: find.text(tituloNueva), matching: find.byType(Card)).first;
       await senalar(t, find.descendant(of: tarjetaNueva, matching: find.text('Tuya')), segundos: 1.6);
       final cuadricula = find.byType(CustomScrollView);
       await alFinal(t, cuadricula, segundos: 1.6);
       await esperar(t, 1.2);
-      // De regreso arriba (sin pasarse, para no activar "deslizar para recargar").
       await deslizar(t, cuadricula, posicion(t, cuadricula).pixels, segundos: 1.4);
       await esperar(t, 0.8);
       await tocar(t, find.text('😄 Feliz'), despues: 0.2);
@@ -759,11 +666,10 @@ void main() {
       expect(find.descendant(of: find.byType(ListView), matching: find.text('@rodrigo')),
           findsOneWidget);
       await alFinal(t, find.byType(ListView), segundos: 1.3);
-      await esperar(t, 2.6); // mosaicos del mapa
+      await esperar(t, 2.6);
       await senalar(t, find.textContaining('Se comparte redondeada'), segundos: 1.6);
     });
 
-    // 9 · Sin servidor: se apaga de verdad y Explorar muestra el error.
     await escena(9, () async {
       await atras(t, despues: 2.6);
       marca('VIDEO_ACCION apagar_servidor');
@@ -780,7 +686,6 @@ void main() {
       await esperar(t, 0.8);
     });
 
-    // 10 · Entrada compartida sin servidor: pendiente y tres intentos.
     await escena(10, () async {
       await irA(t, 'Mis entradas');
       await tocar(t, find.text('Nueva entrada'), despues: 1.3);
@@ -811,7 +716,6 @@ void main() {
           segundos: 1.6);
     });
 
-    // 11 · Se prende el servidor de verdad, Reintentar envíos y la bitácora.
     await escena(11, () async {
       marca('VIDEO_ACCION prender_servidor');
       await esperarServidor(t, arriba: true, segundos: 90);
@@ -834,7 +738,6 @@ void main() {
       await esperar(t, 1.0);
     });
 
-    // 12 · Exportar a CSV y a JSON, y el Mapa de recuerdos.
     await escena(12, () async {
       await atras(t, despues: 1.0);
       marca('VIDEO_MARCA exportar_csv');
@@ -846,12 +749,11 @@ void main() {
       await esperar(t, 2.6);
       await irA(t, 'Mapa de recuerdos');
       await esperarA(t, find.textContaining('recuerdos en el mapa'));
-      await esperar(t, 3.2); // mosaicos del mapa
+      await esperar(t, 3.2);
       await senalar(t, find.textContaining('recuerdos en el mapa'), segundos: 1.6);
       await esperar(t, 0.8);
     });
 
-    // Tramo aparte: la hoja de compartir real de iOS (queda abierta al final).
     await irA(t, 'Ajustes');
     await alFinal(t, find.byType(ListView).first, segundos: 1.2);
     await sinAvisos(t);
@@ -865,10 +767,6 @@ void main() {
   });
 }
 
-/// Deja los datos como dice la Preparación del guion: sin las entradas que
-/// se van a crear (ni en el teléfono ni en el servidor), con 3 álbumes y 5
-/// entradas privadas de ejemplo, la bitácora vacía y sin alias (se escribe en
-/// la escena 3). La huella "Prueba en el iPhone 13" del servidor no se toca.
 Future<void> _prepararDatos(Dependencias deps, DiarioDatabase baseDeDatos, MediaDemo media) async {
   final repo = deps.diario;
   final preferencias = deps.preferencias;
@@ -885,7 +783,6 @@ Future<void> _prepararDatos(Dependencias deps, DiarioDatabase baseDeDatos, Media
     }
     await repo.eliminar(e);
   }
-  // Por si quedó alguna en el servidor sin su entrada en el teléfono.
   final pagina = await api.listarHuellas(limite: 50, usuarioId: usuario.id);
   for (final h in pagina.huellas) {
     if (h.titulo == tituloNueva || h.titulo == tituloSinConexion) {
@@ -905,7 +802,6 @@ Future<void> _prepararDatos(Dependencias deps, DiarioDatabase baseDeDatos, Media
 
   await _sembrarRecuerdos(deps, media);
 
-  // Sin alias (claves de PreferenciasServiceLocal): se registra en la escena 3.
   final prefs = await SharedPreferences.getInstance();
   await prefs.remove('alias');
   await prefs.remove('usuario_id');
@@ -913,7 +809,6 @@ Future<void> _prepararDatos(Dependencias deps, DiarioDatabase baseDeDatos, Media
       '${(await deps.albumes.obtenerTodos()).length} álbumes');
 }
 
-/// 3 álbumes y 5 entradas privadas de ejemplo (las de la Preparación).
 Future<void> _sembrarRecuerdos(Dependencias deps, MediaDemo media) async {
   final viaje = await deps.albumes.crear(albumViaje, descripcion: 'Puente de noviembre');
   final pueblos = await deps.albumes.crear('Pueblos mágicos',

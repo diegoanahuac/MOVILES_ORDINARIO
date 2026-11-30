@@ -1,3 +1,4 @@
+// Pruebas unitarias de las reglas de negocio: título, calificación, fecha, coordenadas, alias y etiquetas.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:huellas/domain/reglas/reglas_negocio.dart';
 
@@ -14,12 +15,9 @@ void main() {
     });
 
     test('cuenta los emojis como un carácter, igual que el servidor', () {
-      // '😄😄' mide 4 en UTF-16 (String.length) pero son 2 caracteres: el
-      // servidor lo rechaza con 422, así que la app también debe rechazarlo.
       expect(validarTitulo('😄😄'), contains('al menos 3'));
       expect(validarTitulo('a😀'), contains('al menos 3'));
       expect(validarTitulo('😄😄😄'), isNull);
-      // 60 emojis caben (el servidor también los acepta); 61 no.
       expect(validarTitulo('😀' * 60), isNull);
       expect(validarTitulo('😀' * 61), contains('60'));
     });

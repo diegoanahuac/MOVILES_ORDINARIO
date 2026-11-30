@@ -1,3 +1,4 @@
+// Pruebas de ApiServiceHttp con un cliente HTTP falso: peticiones, respuestas y errores traducidos.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -11,7 +12,6 @@ import 'package:huellas/services/api_service.dart';
 
 import 'helpers/dobles.dart';
 
-/// JSON de una huella tal como lo devuelve el servidor (HuellaSalida).
 Map<String, Object?> huellaJson({int id = 12, String? fotoUrl}) => {
       'id': id,
       'uuid_cliente': '6f1c2b3a-1111-4222-8333-444455556666',
@@ -28,7 +28,6 @@ Map<String, Object?> huellaJson({int id = 12, String? fotoUrl}) => {
       'foto_url': fotoUrl,
     };
 
-/// Respuesta JSON en UTF-8 (como FastAPI).
 http.Response json(Object cuerpo, int codigo) => http.Response.bytes(
     utf8.encode(jsonEncode(cuerpo)), codigo,
     headers: {'content-type': 'application/json'});
@@ -128,7 +127,6 @@ void main() {
       expect(recibida.url.path, '/huellas/12/foto');
       expect(recibida.url.queryParameters['usuario_id'], '7');
       expect(recibida.headers['content-type'], startsWith('multipart/form-data'));
-      // El cuerpo trae bytes de imagen: se lee como latin1 para buscar el campo.
       expect(latin1.decode(recibida.bodyBytes), contains('name="archivo"'));
       expect(huella.tieneFoto, isTrue);
       await carpeta.delete(recursive: true);
@@ -183,7 +181,7 @@ void main() {
 
     test('tiempo agotado', () async {
       final servicio = api(
-        (r) => Completer<http.Response>().future, // nunca responde
+        (r) => Completer<http.Response>().future,
         espera: const Duration(milliseconds: 50),
       );
       await expectLater(
@@ -230,7 +228,6 @@ void main() {
     });
 
     test('caso real: https:// contra un servidor que sólo habla HTTP', () async {
-      // Un servidor HTTP de verdad en la Mac (como el backend en el puerto 8010).
       final servidor = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       servidor.listen((peticion) => peticion.response
         ..write('{"estado":"ok","base_de_datos":"ok","version":"1.0"}')

@@ -1,3 +1,4 @@
+// Pruebas de la lista de entradas con la navegación real: recarga por el Drawer y reenvío de pendientes (RF15).
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,8 +10,6 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'helpers/dobles.dart';
 
-/// La app empezando directo en la lista (sin la pantalla de Face ID), con
-/// las rutas con nombre y el observador de rutas de la app real.
 Widget _app(Dependencias deps) => AppScope(
       dependencias: deps,
       child: MaterialApp(
@@ -24,7 +23,6 @@ Widget _app(Dependencias deps) => AppScope(
       ),
     );
 
-/// Simula que el usuario sale de la app (segundo plano) y vuelve.
 void _irASegundoPlano(WidgetTester t) {
   for (final estado in [
     AppLifecycleState.inactive,
@@ -48,8 +46,6 @@ void _volverAPrimerPlano(WidgetTester t) {
 const _sinConexion =
     ServidorException('No hay conexión con el servidor. Revisa tu Wi-Fi y la URL en Ajustes.');
 
-/// Prueba de la lista de entradas con la navegación real (rutas con nombre,
-/// Drawer y observador de rutas). Los repositorios son dobles en memoria.
 void main() {
   setUpAll(() => initializeDateFormatting('es_MX'));
 
@@ -59,17 +55,14 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Todavía no escribes nada'), findsOneWidget);
 
-    // Se va a Ajustes por el Drawer.
     await t.tap(find.byTooltip('Abrir menú de navegación'));
     await t.pumpAndSettle();
     await t.tap(find.text('Ajustes'));
     await t.pumpAndSettle();
     expect(find.text('URL del servidor'), findsOneWidget);
 
-    // Mientras tanto aparece una entrada nueva en el diario.
     await diario.guardar(entradaDePrueba(titulo: 'Cenote Ik Kil'));
 
-    // Regresa a la lista por el Drawer: se vuelve a consultar y ya sale.
     await t.tap(find.byTooltip('Abrir menú de navegación'));
     await t.pumpAndSettle();
     await t.tap(find.text('Mis entradas'));
@@ -86,14 +79,13 @@ void main() {
     await diario.guardar(entradaDePrueba(titulo: 'Pendiente', compartida: true));
     await t.pumpWidget(_app(dependenciasDePrueba(
       diario: diario,
-      api: ApiQueRevienta(), // Como https:// contra un servidor HTTP.
+      api: ApiQueRevienta(),
       preferencias: PreferenciasFalsas(aliasGuardado: 'diego', id: 7),
     )));
-    // Antes el indicador giraba para siempre y pumpAndSettle no terminaba.
     await t.pumpAndSettle();
 
     expect(find.byTooltip('Reintentar envíos'), findsOneWidget);
-    expect(diario.entradas.single.intentosSync, 1); // Contó como intento (RN06).
+    expect(diario.entradas.single.intentosSync, 1);
   });
 
   testWidgets('RF15: al volver de segundo plano se reenvían las pendientes', (t) async {
@@ -106,17 +98,13 @@ void main() {
       preferencias: PreferenciasFalsas(aliasGuardado: 'diego', id: 7),
     )));
     await t.pumpAndSettle();
-    // Al abrir no había conexión: sigue pendiente.
     expect(diario.entradas.single.estadoSync, EstadoSync.pendiente);
 
-    // Un diálogo del sistema (Face ID, permisos) sólo pasa la app a
-    // "inactive": eso no dispara el reenvío.
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await t.pumpAndSettle();
     expect(diario.entradas.single.intentosSync, 1);
 
-    // El usuario sale de la app, vuelve el Wi-Fi y regresa.
     _irASegundoPlano(t);
     api.fallarCon = null;
     _volverAPrimerPlano(t);

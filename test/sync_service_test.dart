@@ -1,3 +1,4 @@
+// Pruebas de SyncServiceApi («Compartir huella») con un servidor falso y una base SQLite temporal.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,9 +11,6 @@ import 'package:huellas/services/sync_service.dart';
 
 import 'helpers/dobles.dart';
 
-/// Pruebas de "Compartir huella". El servidor, los ajustes, la bitácora y la
-/// cámara son dobles de prueba; las entradas se guardan en una base SQLite
-/// temporal para revisar cómo quedan las columnas de sincronización.
 void main() {
   late Directory carpeta;
   late DiarioDatabase fuente;
@@ -50,7 +48,7 @@ void main() {
 
     expect(api.aliasRegistrados, ['diego']);
     expect(preferencias.id, 7);
-    expect(media.preparadas, ['foto_1.jpg']); // RN12: se reduce antes de subir
+    expect(media.preparadas, ['foto_1.jpg']);
     expect(api.fotosSubidas, [100]);
     expect(resultado.estadoSync, EstadoSync.sincronizada);
     final guardada = (await diario.obtenerPorId(entrada.id!))!;
@@ -89,7 +87,6 @@ void main() {
     final entrada = await diario.guardar(entradaDePrueba(compartida: true));
     await diario.dejarDeCompartir(entrada.uuid);
 
-    // El objeto que se pasa todavía dice compartida = true, pero manda la base.
     await expectLater(sync.compartir(entrada), throwsA(isA<AppException>()));
     expect(api.huellasRegistradas, isEmpty);
   });
@@ -111,10 +108,8 @@ void main() {
     ]);
     expect(bitacora.anotaciones.last.detalle, contains('intento 3 de 3'));
 
-    // El reintento automático no toca las que están en error...
     api.fallarCon = null;
     expect((await sync.reintentarPendientes()).huboEnvios, isFalse);
-    // ...pero el botón "Reintentar" sí.
     final resumen = await sync.reintentarPendientes(incluirErrores: true);
     expect(resumen.enviadas, 1);
     expect((await diario.obtenerPorId(entrada.id!))!.estadoSync, EstadoSync.sincronizada);
@@ -148,7 +143,7 @@ void main() {
   });
 
   test('si el servidor ya no conoce al usuario (404) registra el alias otra vez', () async {
-    preferencias.id = 3; // id viejo
+    preferencias.id = 3;
     api.fallarRegistroUnaVez =
         const ServidorException('No existe el usuario 3', codigoHttp: 404);
     final entrada = await diario.guardar(entradaDePrueba(compartida: true));
@@ -189,7 +184,6 @@ void main() {
   test('una entrada que se borró del teléfono ya no se envía (RN07) ni cuenta intento', () async {
     preferencias.id = 7;
     final entrada = await diario.guardar(entradaDePrueba(titulo: 'La borré', compartida: true));
-    // "Reintentar envíos" leyó la lista antes de que el usuario la borrara.
     final instantanea = await diario.pendientesDeSincronizar();
     await diario.eliminar(entrada);
 
@@ -214,9 +208,8 @@ void main() {
     );
 
     final guardada = (await diario.obtenerPorId(entrada.id!))!;
-    expect(guardada.estadoSync, EstadoSync.error); // Sin esperar 3 intentos.
+    expect(guardada.estadoSync, EstadoSync.error);
     expect(guardada.intentosSync, 1);
-    // El reenvío automático ya no la vuelve a intentar.
     expect((await sync.reintentarPendientes()).huboEnvios, isFalse);
   });
 
@@ -235,14 +228,12 @@ void main() {
     test('usa el id remoto de la base aunque la pantalla tenga la entrada vieja', () async {
       preferencias.id = 7;
       final guardada = await diario.guardar(entradaDePrueba(compartida: true));
-      // El detalle cargó la entrada antes de que terminara el envío...
       final enPantalla = (await diario.obtenerPorId(guardada.id!))!;
       expect(enPantalla.remoteId, isNull);
-      // ...y mientras estaba abierto, el envío terminó.
       await sync.compartir(guardada);
 
       expect(await sync.eliminarDelServidor(enPantalla), isTrue);
-      expect(api.borradas, [100]); // Sí se mandó el DELETE.
+      expect(api.borradas, [100]);
     });
 
     test('403 (se compartió con otro alias) devuelve false y lo explica en la bitácora',

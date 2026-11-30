@@ -1,18 +1,17 @@
+// Mapa interactivo de OpenStreetMap con uno o varios marcadores (no requiere clave de API).
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../core/theme/app_theme.dart';
 
-/// Marcador para el mapa.
 class PuntoMapa {
   final LatLng posicion;
   final VoidCallback? alTocar;
   const PuntoMapa(this.posicion, {this.alTocar});
 }
 
-/// Mapa interactivo (OpenStreetMap) con uno o varios marcadores.
-/// No requiere clave de API, a diferencia del SDK de Google Maps.
 class MapaUbicacion extends StatelessWidget {
   const MapaUbicacion({
     super.key,
@@ -26,8 +25,6 @@ class MapaUbicacion extends StatelessWidget {
   final double zoom;
   final bool interactivo;
 
-  /// Espacio alrededor de los marcadores cuando la cámara se ajusta a varios
-  /// puntos (por ejemplo, más arriba si algo se dibuja encima del mapa).
   final EdgeInsets margenes;
 
   @override
@@ -37,7 +34,6 @@ class MapaUbicacion extends StatelessWidget {
           ? InteractiveFlag.all & ~InteractiveFlag.rotate
           : InteractiveFlag.none,
     );
-    // Con varios puntos la cámara se ajusta para que todos queden visibles.
     final opciones = puntos.length > 1
         ? MapOptions(
             initialCameraFit: CameraFit.coordinates(
@@ -49,7 +45,7 @@ class MapaUbicacion extends StatelessWidget {
           )
         : MapOptions(
             initialCenter: puntos.isEmpty
-                ? const LatLng(21.0446, -89.6427) // Mérida, Yucatán
+                ? const LatLng(21.0446, -89.6427)
                 : puntos.first.posicion,
             initialZoom: puntos.isEmpty ? 11 : zoom,
             interactionOptions: interaccion,

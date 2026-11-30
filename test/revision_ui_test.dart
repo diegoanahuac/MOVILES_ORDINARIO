@@ -1,3 +1,4 @@
+// Pruebas de regresión de los hallazgos de la revisión de la capa de presentación.
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,10 +13,6 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'helpers/dobles.dart';
 
-/// Pruebas que salieron de la revisión de la capa de presentación. Cada una
-/// reproduce un hallazgo que ya se corrigió (pruebas de regresión).
-
-/// Álbumes que fallan la primera vez que se consultan y después funcionan.
 class AlbumesQueFallanUnaVez extends AlbumesEnMemoria {
   bool _yaFallo = false;
 
@@ -29,8 +26,6 @@ class AlbumesQueFallanUnaVez extends AlbumesEnMemoria {
   }
 }
 
-/// Diario que falla en obtenerTodas cuando se le pide. Con [demora] el error
-/// llega después del siguiente cuadro (como SQLite real por el canal nativo).
 class DiarioQueFalla extends DiarioEnMemoria {
   DiarioQueFalla({this.demora});
 
@@ -47,8 +42,6 @@ class DiarioQueFalla extends DiarioEnMemoria {
   }
 }
 
-/// App mínima como la real: AppScope, textos en español, rutas con nombre y
-/// el observador de rutas.
 Widget _app(Dependencias deps, {Widget? home, String? rutaInicial}) => AppScope(
       dependencias: deps,
       child: MaterialApp(
@@ -71,7 +64,6 @@ void main() {
 
   testWidgets(
     'formulario: "Reintentar" de álbumes vuelve a cargar y muestra el selector',
-    // Antes: setState(() => _cargaAlbumes = ...) devolvía un Future y fallaba.
     (t) async {
       await t.binding.setSurfaceSize(const Size(800, 2200));
       addTearDown(() => t.binding.setSurfaceSize(null));
@@ -92,7 +84,6 @@ void main() {
 
   testWidgets(
     'lista: con filtro de álbum, si la recarga falla se ve el error (sin romper la barra)',
-    // Antes: la barra recibía una lista de álbumes vacía con el filtro puesto.
     (t) async {
       final diario = DiarioQueFalla(demora: const Duration(milliseconds: 100));
       final albumes = AlbumesEnMemoria();
@@ -113,8 +104,6 @@ void main() {
       await t.tap(find.text('Ánimo: todos'));
       await t.pumpAndSettle();
       await t.tap(_opcionAnimo(EstadoAnimo.feliz));
-      // Un cuadro sin avanzar el reloj: el FutureBuilder se suscribe antes de
-      // que llegue el error.
       await t.pump();
       await t.pump(const Duration(milliseconds: 200));
 
@@ -125,9 +114,8 @@ void main() {
 
   testWidgets(
     'lista: si la consulta falla enseguida, el error no queda como Future sin manejar',
-    // Antes: _carga = _cargar() dentro de setState sin que nadie esperara el Future.
     (t) async {
-      final diario = DiarioQueFalla(); // Falla en microtareas, antes del siguiente cuadro.
+      final diario = DiarioQueFalla();
       await diario.guardar(entradaDePrueba(titulo: 'Laguna'));
       await t.pumpWidget(_app(dependenciasDePrueba(diario: diario), rutaInicial: AppRoutes.lista));
       await t.pumpAndSettle();
@@ -144,7 +132,6 @@ void main() {
 
   testWidgets(
     'formulario: una etiqueta escrita pero sin tocar + no se pierde: se avisa',
-    // Antes: el texto del campo se descartaba sin aviso al guardar.
     (t) async {
       await t.binding.setSurfaceSize(const Size(800, 2200));
       addTearDown(() => t.binding.setSurfaceSize(null));
@@ -159,14 +146,12 @@ void main() {
       await t.enterText(find.widgetWithText(TextFormField, 'Título del día'), 'Laguna');
       await t.enterText(find.widgetWithText(TextFormField, '¿Qué pasó hoy?'), 'Siete colores.');
       await t.enterText(find.widgetWithText(TextFormField, 'Agregar etiqueta'), 'viaje');
-      await t.tap(find.text('Guardar')); // Sin tocar el botón + de la etiqueta.
+      await t.tap(find.text('Guardar'));
       await t.pumpAndSettle();
 
-      // No se guarda: el campo avisa qué hacer con el texto pendiente.
       expect(diario.entradas, isEmpty);
       expect(find.text('Toca + para agregar "viaje" o borra el texto'), findsOneWidget);
 
-      // Al tocar + se agrega, el aviso desaparece y ya se puede guardar.
       await t.tap(find.byTooltip('Agregar etiqueta'));
       await t.pumpAndSettle();
       expect(find.textContaining('Toca + para agregar'), findsNothing);
@@ -213,7 +198,6 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Todavía no escribes nada'), findsOneWidget);
 
-    // Aparece una entrada (por ejemplo, desde otra pantalla) y se desliza.
     await diario.guardar(entradaDePrueba(titulo: 'Cenote Ik Kil'));
     await t.fling(find.text('Todavía no escribes nada'), const Offset(0, 400), 1000);
     await t.pumpAndSettle();
@@ -242,7 +226,7 @@ void main() {
     await t.tap(find.widgetWithText(FilledButton, 'Crear'));
     await t.pumpAndSettle();
 
-    expect(find.text('Viaje a Bacalar'), findsOneWidget); // Quedó elegido.
+    expect(find.text('Viaje a Bacalar'), findsOneWidget);
     await t.enterText(find.widgetWithText(TextFormField, 'Título del día'), 'Laguna');
     await t.enterText(find.widgetWithText(TextFormField, '¿Qué pasó hoy?'), 'Siete colores.');
     await t.tap(find.text('Guardar'));

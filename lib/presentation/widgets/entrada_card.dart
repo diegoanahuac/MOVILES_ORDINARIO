@@ -1,3 +1,5 @@
+// Tarjeta de una entrada en la lista: miniatura con Hero, título, calificación, fecha y estado de envío.
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -5,32 +7,21 @@ import '../../domain/models/entrada_diario.dart';
 import 'estado_sync_icono.dart';
 import 'foto_entrada.dart';
 
-/// Tarjeta de una entrada en la lista. La miniatura lleva un Hero que se
-/// anima hacia la foto grande de la pantalla de detalle.
-///
-/// El título usa hasta dos renglones. Abajo van la calificación del día, la
-/// fecha y, si la entrada se comparte, un ícono con el estado del envío al
-/// servidor (pendiente, compartida o error).
 class EntradaCard extends StatelessWidget {
   const EntradaCard({super.key, required this.entrada, required this.alTocar});
 
   final EntradaDiario entrada;
   final VoidCallback alTocar;
 
-  /// Ancho (y alto mínimo) de la miniatura.
   static const _foto = 104.0;
 
   @override
   Widget build(BuildContext context) {
-    // Mes abreviado ("vie 27 de nov · 22:35"): junto a la calificación y los
-    // íconos, el mes completo no cabía en el renglón.
     final fecha = DateFormat("EEE d 'de' MMM · HH:mm", 'es_MX').format(entrada.fecha);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: alTocar,
-        // El texto decide la altura de la tarjeta (un título largo usa dos
-        // renglones) y la miniatura ocupa toda esa altura a la izquierda.
         child: Stack(children: [
           PositionedDirectional(
             start: 0,
@@ -82,7 +73,6 @@ class EntradaCard extends StatelessWidget {
                       const Icon(Icons.mic, size: 16, color: Colors.black45),
                     if (entrada.tieneUbicacion)
                       const Icon(Icons.place, size: 16, color: Colors.black45),
-                    // Sólo las compartidas muestran su estado de envío.
                     if (entrada.compartida) ...[
                       const SizedBox(width: 4),
                       IconoEstadoSync(estado: entrada.estadoSync, tamano: 18),
@@ -98,7 +88,6 @@ class EntradaCard extends StatelessWidget {
   }
 }
 
-/// Estrella con la calificación del día (1 a 10).
 class _Calificacion extends StatelessWidget {
   const _Calificacion({required this.valor});
 

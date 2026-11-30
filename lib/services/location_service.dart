@@ -1,3 +1,5 @@
+// Gadget de geolocalización: obtiene la ubicación GPS actual y la abre en Google Maps.
+
 import 'dart:async';
 
 import 'package:geolocator/geolocator.dart';
@@ -5,7 +7,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/errors/app_exception.dart';
 
-/// Coordenadas capturadas al guardar una entrada.
 class Ubicacion {
   final double latitud;
   final double longitud;
@@ -13,7 +14,6 @@ class Ubicacion {
   const Ubicacion(this.latitud, this.longitud, this.precision);
 }
 
-/// Gadget de geolocalización: GPS actual y apertura en Google Maps.
 abstract interface class LocationService {
   Future<Ubicacion> obtenerActual();
   Future<void> abrirEnGoogleMaps(double latitud, double longitud);
@@ -46,18 +46,13 @@ class LocationServiceGeolocator implements LocationService {
     } on AppException {
       rethrow;
     } on TimeoutException catch (e) {
-      // RNF04: se agotaron los 15 s. No se usa la última posición conocida
-      // porque puede ser de otro lugar; el formulario pregunta si se guarda
-      // sin ubicación.
       throw AppException(
           'El GPS tardó más de 15 s en responder. Prueba en un lugar más abierto.', e);
     } catch (e) {
-      // Otro error del GPS: se usa la última posición conocida si la hay.
       Position? ultima;
       try {
         ultima = await Geolocator.getLastKnownPosition();
       } catch (_) {
-        // Tampoco hay última posición: se avisa abajo.
       }
       if (ultima != null) {
         return Ubicacion(ultima.latitude, ultima.longitude, ultima.accuracy);
@@ -68,7 +63,6 @@ class LocationServiceGeolocator implements LocationService {
 
   @override
   Future<void> abrirEnGoogleMaps(double latitud, double longitud) async {
-    // Si la app de Google Maps está instalada se abre ahí; si no, en Safari.
     final app = Uri.parse('comgooglemaps://?q=$latitud,$longitud&zoom=16');
     final web = Uri.parse(
         'https://www.google.com/maps/search/?api=1&query=$latitud,$longitud');

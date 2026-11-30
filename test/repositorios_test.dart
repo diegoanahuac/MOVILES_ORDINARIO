@@ -1,3 +1,4 @@
+// Pruebas de los repositorios SQLite de entradas, etiquetas (RN10) y álbumes sobre una base temporal.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -102,9 +103,7 @@ void main() {
       expect(leida.remoteId, isNull);
       expect(leida.intentosSync, 0);
       expect(leida.etiquetas.single.nombre, 'viaje');
-      // Las demás entradas no cambian.
       expect((await diario.obtenerPorId(otra.id!))!.remoteId, 10);
-      // Un uuid que no existe en el teléfono no es un error.
       await diario.dejarDeCompartir('no-existe');
     });
   });
@@ -130,7 +129,7 @@ void main() {
       final playa = await etiquetas.crearOObtener('playa');
       final amigos = await etiquetas.crearOObtener('amigos');
       final e = await diario.guardar(entradaDePrueba(),
-          etiquetaIds: [playa.id!, amigos.id!, playa.id!]); // la repetida se ignora
+          etiquetaIds: [playa.id!, amigos.id!, playa.id!]);
 
       expect(e.etiquetas.map((t) => t.nombre), ['amigos', 'playa']);
       expect((await diario.obtenerTodas()).single.etiquetas, hasLength(2));
@@ -146,7 +145,6 @@ void main() {
     });
 
     test('la entrada y sus etiquetas se guardan en una transacción', () async {
-      // La etiqueta 999 no existe: falla la llave foránea y no se guarda nada.
       await expectLater(diario.guardar(entradaDePrueba(), etiquetaIds: [999]),
           throwsA(isA<AppException>()));
       expect(await diario.obtenerTodas(), isEmpty);
@@ -163,7 +161,6 @@ void main() {
       await diario.eliminar(actualizada);
       final db = await fuente.database;
       expect(await db.query(DiarioDatabase.tablaEntradaEtiquetas), isEmpty);
-      // La etiqueta sigue existiendo para otras entradas.
       expect(await etiquetas.obtenerTodas(), hasLength(2));
     });
 
@@ -172,7 +169,6 @@ void main() {
       final viaje = await albumes.crear('Viaje');
       final e = await diario.guardar(entradaDePrueba(), etiquetaIds: [playa.id!]);
 
-      // Por ejemplo, "mover a un álbum": sólo cambia album_id.
       final movida = await diario.guardar(e.copyWith(albumId: viaje.id));
 
       expect(movida.albumId, viaje.id);

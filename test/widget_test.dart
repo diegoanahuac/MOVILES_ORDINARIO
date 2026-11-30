@@ -1,3 +1,4 @@
+// Pruebas unitarias del modelo EntradaDiario (serialización y copyWith) y del enum EstadoSync.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:huellas/domain/models/entrada_diario.dart';
 import 'package:huellas/domain/models/etiqueta.dart';
@@ -91,7 +92,6 @@ void main() {
       expect(cambiada.remoteId, 99);
       expect(cambiada.intentosSync, 0);
       expect(cambiada.latitud, 21.045);
-      // Lo demás se conserva.
       expect(cambiada.id, original.id);
       expect(cambiada.uuid, original.uuid);
       expect(cambiada.titulo, original.titulo);

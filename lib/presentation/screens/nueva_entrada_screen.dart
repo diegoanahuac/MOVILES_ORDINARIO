@@ -1,3 +1,6 @@
+// Nueva entrada (RF02): foto, texto o dictado, ánimo, calificación, fecha, álbum, etiquetas y GPS al guardar.
+// ignore_for_file: empty_catches
+
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
@@ -17,12 +20,6 @@ import '../widgets/form_etiquetas.dart';
 import '../widgets/form_fecha.dart';
 import '../widgets/vistas_estado.dart';
 
-/// Formulario de nueva entrada (RF02): foto (cámara/galería), título, texto
-/// escrito o dictado, ánimo, calificación del día, fecha, álbum, etiquetas,
-/// "Compartir esta huella" y captura del GPS al guardar.
-///
-/// Al guardar regresa a la lista con la entrada guardada. Si la entrada se
-/// comparte, la lista la envía al servidor sin hacer esperar al usuario aquí.
 class NuevaEntradaScreen extends StatefulWidget {
   const NuevaEntradaScreen({super.key});
 
@@ -46,35 +43,23 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
   double _nivelVoz = 0;
   _Paso _paso = _Paso.editando;
 
-  /// Después del primer intento de guardar con errores, el título y el texto
-  /// se revisan mientras se escriben: el aviso se quita en cuanto se corrige.
   bool _revisarAlEscribir = false;
 
-  // ---------- Álbum ----------
-  /// Valor especial del selector para la opción "Nuevo álbum…".
   static const _opcionNuevoAlbum = -1;
 
-  /// Llave del selector de álbum, para cambiar su valor desde el código.
   final _campoAlbum = GlobalKey<FormFieldState<int?>>();
   Future<List<Album>>? _cargaAlbumes;
 
-  /// Álbumes del selector. Empieza con los de la base y crece si el usuario
-  /// crea uno desde aquí.
   List<Album> _albumes = [];
   int? _albumId;
 
-  // ---------- Etiquetas y compartir ----------
   List<String> _etiquetas = [];
   bool _compartir = false;
 
-  /// true si el usuario quiere compartir pero aún no configura su alias.
   bool _sinAlias = false;
 
-  /// Texto que había antes de empezar a dictar; el dictado se agrega al final.
   String _textoPrevio = '';
 
-  /// Referencia guardada para poder detener el micrófono en dispose(), donde
-  /// ya no se puede consultar el InheritedWidget.
   late SpeechService _voz;
 
   @override
@@ -93,14 +78,13 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
     super.dispose();
   }
 
-  // ---------- Cámara y galería ----------
   Future<void> _elegirFoto(OrigenFoto origen) async {
     final media = AppScope.of(context).media;
     try {
       final nombre = await media.tomarFoto(origen);
       if (nombre == null) return;
-      if (_foto != null) await media.borrarFoto(_foto!); // Reemplaza la anterior.
-      if (!mounted) return; // El usuario cerró el formulario mientras tanto.
+      if (_foto != null) await media.borrarFoto(_foto!);
+      if (!mounted) return;
       setState(() => _foto = nombre);
     } on AppException catch (e) {
       if (mounted) mostrarMensaje(context, e.mensaje, error: true);
@@ -144,7 +128,6 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
     );
   }
 
-  // ---------- Micrófono y dictado ----------
   Future<void> _alternarDictado() async {
     final voz = AppScope.of(context).voz;
     if (_escuchando) {
@@ -175,7 +158,6 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
     }
   }
 
-  // ---------- Álbum ----------
   Future<List<Album>> _cargarAlbumes() async {
     final albumes = await AppScope.of(context).albumes.obtenerTodos();
     _albumes = albumes;
@@ -187,39 +169,29 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
       _albumId = valor;
       return;
     }
-    // Mientras el diálogo está abierto, el selector sigue mostrando el álbum
-    // que estaba elegido (no "Nuevo álbum…"). didChange vuelve a llamar a
-    // este método con ese valor.
     _campoAlbum.currentState?.didChange(_albumId);
     _crearAlbum();
   }
 
-  /// "Nuevo álbum…": abre el diálogo y, si se creó, lo deja seleccionado.
   Future<void> _crearAlbum() async {
     final album = await mostrarDialogoNuevoAlbum(context);
     if (!mounted) return;
     if (album != null) {
       setState(() => _albumes = [..._albumes, album]);
     }
-    // El selector muestra el álbum nuevo o, si se canceló, el que estaba
-    // antes. didChange vuelve a llamar a _alCambiarAlbum con ese valor.
     _campoAlbum.currentState?.didChange(album?.id ?? _albumId);
   }
 
-  // ---------- Compartir ----------
   Future<void> _cambiarCompartir(bool valor) async {
     setState(() => _compartir = valor);
     if (!valor) return;
-    // Se revisa si ya hay alias para avisar desde ahora (no impide guardar).
     try {
       final alias = await AppScope.of(context).preferencias.alias();
       if (mounted) setState(() => _sinAlias = alias == null || alias.trim().isEmpty);
     } on AppException {
-      // Si no se pueden leer los ajustes, el aviso llegará al intentar enviar.
     }
   }
 
-  // ---------- Guardar (con GPS) ----------
   Future<void> _guardar() async {
     if (!_form.currentState!.validate()) {
       setState(() => _revisarAlEscribir = true);
@@ -241,7 +213,7 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
       final etiquetaIds = await _crearEtiquetas();
       final guardada = await deps.diario.guardar(
         EntradaDiario(
-          uuid: const Uuid().v4(), // Identificador único para el servidor (RN13).
+          uuid: const Uuid().v4(),
           titulo: _titulo.text.trim(),
           contenido: _contenido.text.trim(),
           fecha: _fechaConHora(),
@@ -251,16 +223,13 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
           precision: gps.ubicacion?.precision,
           animo: _animo,
           dictado: _usoDictado,
-          calificacion: int.parse(_calificacion.text.trim()), // Ya se validó (RN02).
+          calificacion: int.parse(_calificacion.text.trim()),
           albumId: _albumId,
           compartida: _compartir,
-          // RN04: sólo las compartidas se envían; quedan "pendientes" hasta
-          // que el servidor confirme. Las demás nunca salen del teléfono.
           estadoSync: _compartir ? EstadoSync.pendiente : EstadoSync.local,
         ),
         etiquetaIds: etiquetaIds,
       );
-      // Regresa la entrada guardada para que la lista la comparta si hace falta.
       if (mounted) Navigator.pop(context, guardada);
     } on AppException catch (e) {
       if (!mounted) return;
@@ -269,9 +238,6 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
     }
   }
 
-  /// Pide la ubicación GPS. Si no se puede (sin permiso, sin señal o se
-  /// agotaron los 15 s), pregunta si se guarda sin ubicación. [seguir] es
-  /// false si el usuario prefirió cancelar.
   Future<({bool seguir, Ubicacion? ubicacion})> _obtenerUbicacion() async {
     try {
       final ubicacion = await AppScope.of(context).ubicacion.obtenerActual();
@@ -293,8 +259,6 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
     }
   }
 
-  /// RF10: crea las etiquetas nuevas o reutiliza las que ya existen (RN10) y
-  /// devuelve sus ids para guardarlas junto con la entrada.
   Future<List<int>> _crearEtiquetas() async {
     final repositorio = AppScope.of(context).etiquetas;
     final ids = <int>[];
@@ -305,7 +269,6 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
     return ids;
   }
 
-  /// El día elegido con la hora actual (si es hoy, queda la hora de ahora).
   DateTime _fechaConHora() {
     final ahora = DateTime.now();
     return DateTime(
@@ -328,9 +291,6 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
       body: Stack(children: [
         Form(
           key: _form,
-          // SingleChildScrollView (y no ListView) para que todos los campos
-          // existan aunque no se vean: así el Form los valida todos al
-          // guardar, también los que quedaron fuera de la pantalla.
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             child: Column(
@@ -344,7 +304,7 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(labelText: 'Título del día'),
                   autovalidateMode: _modoRevision,
-                  validator: validarTitulo, // RN01
+                  validator: validarTitulo,
                 ),
                 const SizedBox(height: 4),
                 TextFormField(
@@ -360,7 +320,7 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
                         : 'Escribe o toca el micrófono para dictar',
                   ),
                   autovalidateMode: _modoRevision,
-                  validator: validarContenido, // RN01
+                  validator: validarContenido,
                 ),
                 const SizedBox(height: 12),
                 _botonMicrofono(),
@@ -375,18 +335,18 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
                     ),
                 ]),
                 const SizedBox(height: 20),
-                CampoCalificacion(controller: _calificacion), // RN02
+                CampoCalificacion(controller: _calificacion),
                 const SizedBox(height: 12),
                 CampoFecha(
                   fecha: _fecha,
-                  alCambiar: (f) => setState(() => _fecha = f), // RN03
+                  alCambiar: (f) => setState(() => _fecha = f),
                 ),
                 const SizedBox(height: 12),
                 _selectorAlbum(),
                 const SizedBox(height: 20),
                 CampoEtiquetas(
                   seleccionadas: _etiquetas,
-                  alCambiar: (lista) => setState(() => _etiquetas = lista), // RN10
+                  alCambiar: (lista) => setState(() => _etiquetas = lista),
                 ),
                 const SizedBox(height: 12),
                 _interruptorCompartir(),
@@ -416,8 +376,6 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
         child: Text(texto, style: Theme.of(context).textTheme.titleSmall),
       );
 
-  /// Área de la foto. Semantics le da a VoiceOver un texto que dice qué hace
-  /// (agregar o cambiar la foto), también cuando ya se ve una foto.
   Widget _selectorFoto() => Semantics(
         button: true,
         label: _foto == null ? 'Agregar foto' : 'Cambiar foto',
@@ -444,7 +402,6 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
       );
 
   Widget _botonMicrofono() {
-    // El halo crece con el volumen de la voz (retroalimentación visual).
     final halo = _escuchando ? (8 + _nivelVoz.clamp(0, 12) * 2).toDouble() : 0.0;
     return Center(
       child: AnimatedContainer(
@@ -458,7 +415,6 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
         ),
         child: FloatingActionButton(
           heroTag: 'mic',
-          // Sombra corta: la de 6 (la normal) se asomaba bajo la barra superior.
           elevation: 2,
           highlightElevation: 4,
           backgroundColor: _escuchando ? Colors.red : null,
@@ -470,7 +426,6 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
     );
   }
 
-  /// Selector "Álbum": Sin álbum, los álbumes guardados y "Nuevo álbum…".
   Widget _selectorAlbum() {
     return FutureBuilder<List<Album>>(
       future: _cargaAlbumes,
@@ -490,7 +445,6 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
                 ? error.mensaje
                 : 'No se pudieron cargar tus álbumes.'),
             trailing: TextButton(
-              // Bloque con llaves: setState no debe devolver un Future.
               onPressed: () => setState(() {
                 _cargaAlbumes = _cargarAlbumes();
               }),
@@ -528,7 +482,6 @@ class _NuevaEntradaScreenState extends State<NuevaEntradaScreen> {
     );
   }
 
-  /// Interruptor "Compartir esta huella" (RN04, RN05).
   Widget _interruptorCompartir() {
     return Card(
       child: Column(children: [

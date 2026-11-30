@@ -1,8 +1,4 @@
-"""Pruebas directas de sql/schema.sql (RNF08).
-
-Aunque la API valida antes, la base de datos también protege las reglas: si
-alguien inserta datos con psql o pgAdmin, PostgreSQL los rechaza.
-"""
+"""Pruebas directas de sql/schema.sql (RNF08): PostgreSQL también hace cumplir las reglas."""
 
 import uuid
 
@@ -159,7 +155,7 @@ def test_una_sola_foto_por_huella_y_maximo_800_px() -> None:
         ({"alto": 0}, "fotos_alto_rango"),
         ({"alto": 1600}, "fotos_alto_rango"),
         ({"bytes": 0}, "fotos_bytes_rango"),
-        ({"bytes": 2 * 1024 * 1024 + 1}, "fotos_bytes_rango"),  # RN12: máximo 2 MB
+        ({"bytes": 2 * 1024 * 1024 + 1}, "fotos_bytes_rango"),
     ],
 )
 def test_restricciones_check_de_fotos(cambios: dict, restriccion: str) -> None:
@@ -182,7 +178,7 @@ def test_indices_de_huellas() -> None:
         indices = dict(
             conexion.execute(text("SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'huellas'")).all()
         )
-    assert "(fecha DESC, id DESC)" in indices["huellas_fecha_idx"]  # orden de Explorar
+    assert "(fecha DESC, id DESC)" in indices["huellas_fecha_idx"]
     assert "(usuario_id)" in indices["huellas_usuario_idx"]
 
 
@@ -196,7 +192,6 @@ def test_las_tablas_tienen_comentarios() -> None:
 
 
 def test_las_columnas_tienen_comentarios() -> None:
-    # Todas menos los id, que se explican solos.
     consulta = text(
         """
         SELECT c.table_name || '.' || c.column_name
@@ -227,5 +222,4 @@ def describir_columnas_de_la_base(nombre_tabla: str) -> dict[str, tuple[str, boo
 
 @pytest.mark.parametrize("tabla", Base.metadata.sorted_tables, ids=lambda tabla: tabla.name)
 def test_modelos_coinciden_con_la_base(tabla) -> None:
-    # Si alguien cambia sql/schema.sql y olvida app/models.py (o al revés), falla aquí.
     assert describir_columnas_de_modelos(tabla) == describir_columnas_de_la_base(tabla.name)

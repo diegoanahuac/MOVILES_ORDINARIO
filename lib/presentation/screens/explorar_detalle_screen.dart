@@ -1,3 +1,6 @@
+// Detalle de una huella del servidor (RF14): foto, alias, ánimo, texto y mapa; se puede borrar si es tuya.
+// ignore_for_file: empty_catches
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
@@ -13,19 +16,11 @@ import '../widgets/explorar_widgets.dart';
 import '../widgets/mapa_ubicacion.dart';
 import '../widgets/vistas_estado.dart';
 
-/// La huella que se consultó en el servidor y el id del usuario de este
-/// teléfono (si son iguales, la huella es "tuya" y se puede borrar, RN08).
 typedef _Detalle = ({HuellaCompartida huella, int? miUsuarioId});
 
-/// Detalle de una huella del servidor (RF14): foto grande, alias, fecha,
-/// ánimo, calificación, texto y mapa con la ubicación aproximada.
-///
-/// Recibe el id remoto por la ruta con nombre y la consulta con
-/// GET /huellas/{id}. Al regresar devuelve true si se borró la huella.
 class ExplorarDetalleScreen extends StatefulWidget {
   const ExplorarDetalleScreen({super.key, required this.id});
 
-  /// Id de la huella en el servidor.
   final int id;
 
   @override
@@ -49,9 +44,6 @@ class _ExplorarDetalleScreenState extends State<ExplorarDetalleScreen> {
     return (huella: huella, miUsuarioId: miUsuarioId);
   }
 
-  /// Botón "Reintentar". La consulta se asigna en un bloque con llaves
-  /// (setState no debe devolver un Future) y se espera aquí para que un error
-  /// no quede como Future sin manejar: el FutureBuilder lo muestra.
   Future<void> _reintentar() async {
     final carga = _cargar();
     setState(() {
@@ -60,7 +52,6 @@ class _ExplorarDetalleScreenState extends State<ExplorarDetalleScreen> {
     try {
       await carga;
     } catch (_) {
-      // No se hace nada aquí: el FutureBuilder muestra el error.
     }
   }
 
@@ -72,9 +63,6 @@ class _ExplorarDetalleScreenState extends State<ExplorarDetalleScreen> {
     }
   }
 
-  /// Borra la huella del servidor después de confirmar. El botón sólo aparece
-  /// si la huella es mía; además el servidor revisa que [miUsuarioId] sea el
-  /// autor y responde 403 si no lo es (RN08).
   Future<void> _borrar(HuellaCompartida h, int miUsuarioId) async {
     final confirmar = await showDialog<bool>(
       context: context,
@@ -95,16 +83,15 @@ class _ExplorarDetalleScreenState extends State<ExplorarDetalleScreen> {
     setState(() => _borrando = true);
     try {
       try {
-        await deps.api.borrarHuella(h.id, miUsuarioId); // DELETE /huellas/{id}
+        await deps.api.borrarHuella(h.id, miUsuarioId);
       } on ServidorException catch (e) {
-        // 404: ya no existía en el servidor; el resultado es el mismo.
         if (e.codigoHttp != 404) rethrow;
       }
       await _anotarEnBitacora(deps.bitacora, h, ResultadoBitacora.ok, 'desde Explorar, id remoto ${h.id}');
       await _dejarPrivadaEnDiario(deps.diario, h);
       if (!mounted) return;
       mostrarMensaje(context, 'Se borró la huella del servidor.');
-      Navigator.pop(context, true); // Avisa a Explorar que recargue.
+      Navigator.pop(context, true);
     } on AppException catch (e) {
       await _anotarEnBitacora(deps.bitacora, h, ResultadoBitacora.error, e.mensaje);
       if (mounted) mostrarMensaje(context, e.mensaje, error: true);
@@ -113,8 +100,6 @@ class _ExplorarDetalleScreenState extends State<ExplorarDetalleScreen> {
     }
   }
 
-  /// Deja constancia del intento en sync_log.txt (RF12). Si no se puede
-  /// escribir no pasa nada: la bitácora sólo es informativa.
   Future<void> _anotarEnBitacora(
     BitacoraService bitacora,
     HuellaCompartida h,
@@ -130,17 +115,13 @@ class _ExplorarDetalleScreenState extends State<ExplorarDetalleScreen> {
         detalle: detalle,
       );
     } on AppException {
-      // Informativo: no se interrumpe el borrado.
     }
   }
 
-  /// Si la huella también está en el diario de este teléfono (mismo uuid), la
-  /// entrada se marca como privada para que ya no diga "Compartida".
   Future<void> _dejarPrivadaEnDiario(DiarioRepository diario, HuellaCompartida h) async {
     try {
       await diario.dejarDeCompartir(h.uuidCliente);
     } on AppException {
-      // No es grave: la huella ya se borró del servidor.
     }
   }
 
@@ -177,7 +158,6 @@ class _ExplorarDetalleScreenState extends State<ExplorarDetalleScreen> {
       appBar: AppBar(
         title: const Text('Huella compartida'),
         actions: [
-          // RN08: sólo el autor ve el botón para borrar.
           if (esMia)
             _borrando
                 ? const Padding(
@@ -195,8 +175,6 @@ class _ExplorarDetalleScreenState extends State<ExplorarDetalleScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          // La foto va arriba y el título debajo, sobre fondo claro: así el
-          // texto siempre se lee bien, sea cual sea la foto.
           AspectRatio(
             aspectRatio: 4 / 3,
             child: h.tieneFoto
@@ -237,7 +215,6 @@ class _ExplorarDetalleScreenState extends State<ExplorarDetalleScreen> {
     );
   }
 
-  /// Alias de quien compartió la huella, con su inicial en un círculo.
   Widget _autor(HuellaCompartida h, bool esMia) {
     final inicial = h.alias.isEmpty ? '?' : h.alias[0].toUpperCase();
     return Row(children: [
@@ -259,7 +236,6 @@ class _ExplorarDetalleScreenState extends State<ExplorarDetalleScreen> {
     ]);
   }
 
-  /// Mapa con la ubicación aproximada y el botón para abrir Google Maps.
   List<Widget> _ubicacion(HuellaCompartida h) {
     if (!h.tieneUbicacion) {
       return const [

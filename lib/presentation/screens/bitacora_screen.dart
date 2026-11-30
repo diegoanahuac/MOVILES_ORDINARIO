@@ -1,3 +1,5 @@
+// Bitácora de sincronización (RF12): muestra sync_log.txt de la línea más reciente a la más antigua.
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -6,9 +8,6 @@ import '../../core/errors/app_exception.dart';
 import '../../services/bitacora_service.dart';
 import '../widgets/vistas_estado.dart';
 
-/// Bitácora de sincronización (RF12): muestra las líneas del archivo de texto
-/// `sync_log.txt`, de la más reciente a la más antigua. Cada línea es un
-/// intento de enviar o de borrar una huella en el servidor.
 class BitacoraScreen extends StatefulWidget {
   const BitacoraScreen({super.key});
 
@@ -25,17 +24,14 @@ class _BitacoraScreenState extends State<BitacoraScreen> {
     _carga ??= AppScope.of(context).bitacora.leer();
   }
 
-  /// Vuelve a leer el archivo. El RefreshIndicator espera a que termine.
   Future<void> _recargar() async {
     final carga = AppScope.of(context).bitacora.leer();
-    // Bloque con llaves: setState no debe devolver un Future.
     setState(() {
       _carga = carga;
     });
     try {
       await carga;
     } catch (_) {
-      // No se hace nada aquí: el FutureBuilder ya muestra el error.
     }
   }
 
@@ -63,7 +59,6 @@ class _BitacoraScreenState extends State<BitacoraScreen> {
     }
   }
 
-  /// Mantener presionada una línea la copia, por si se quiere reportar un error.
   void _copiar(String linea) {
     Clipboard.setData(ClipboardData(text: linea));
     mostrarMensaje(context, 'Línea copiada.');
@@ -94,8 +89,6 @@ class _BitacoraScreenState extends State<BitacoraScreen> {
   }
 
   Widget _cuerpo(AsyncSnapshot<List<String>> snap, bool cargando, List<String> lineas) {
-    // Al recargar se siguen viendo las líneas anteriores mientras gira el
-    // RefreshIndicator; el indicador central sólo sale la primera vez.
     if (cargando && !snap.hasData) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -128,7 +121,6 @@ class _BitacoraScreenState extends State<BitacoraScreen> {
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 32),
-        // Una fila extra al inicio con el resumen del archivo.
         itemCount: lineas.length + 1,
         separatorBuilder: (_, i) => i == 0 ? const SizedBox.shrink() : const Divider(height: 1),
         itemBuilder: (_, i) {
@@ -150,9 +142,6 @@ class _BitacoraScreenState extends State<BitacoraScreen> {
   }
 }
 
-/// Una línea de la bitácora:
-/// `AAAA-MM-DD HH:MM:SS | ACCION | uuid | «título» | RESULTADO detalle`.
-/// Si la línea no tiene ese formato, se muestra tal cual.
 class _FilaBitacora extends StatelessWidget {
   const _FilaBitacora({required this.linea, required this.alMantener});
 
@@ -172,12 +161,10 @@ class _FilaBitacora extends StatelessWidget {
     final fecha = partes[0];
     final accion = partes[1];
     final uuid = partes[2];
-    // El título va entre « »; si trae " | " se vuelve a unir.
     final titulo = partes
         .sublist(3, partes.length - 1)
         .join(' | ')
         .replaceAll(RegExp(r'^«|»$'), '');
-    // La última parte es "RESULTADO detalle".
     final cierre = partes.last;
     final espacio = cierre.indexOf(' ');
     final resultado = espacio == -1 ? cierre : cierre.substring(0, espacio);

@@ -1,8 +1,4 @@
-"""Punto de entrada del servicio web de Huellas.
-
-Arranque (desde backend/):  ./run.sh
-Documentación interactiva:   http://127.0.0.1:8000/docs
-"""
+"""Punto de entrada del servicio web: crea la app FastAPI y registra routers y manejadores de errores."""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -40,7 +36,6 @@ ETIQUETAS = [
 
 @asynccontextmanager
 async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
-    # Al arrancar: se asegura de que exista la carpeta de las fotos.
     configuracion.CARPETA_FOTOS.mkdir(parents=True, exist_ok=True)
     yield
 
@@ -62,5 +57,4 @@ app.include_router(fotos.router)
 
 @app.get("/", include_in_schema=False)
 def inicio() -> RedirectResponse:
-    """Abrir la raíz en el navegador lleva directo a la documentación."""
     return RedirectResponse(url="/docs")
